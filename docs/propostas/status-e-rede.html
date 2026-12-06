@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>TV Light · proposta: ícones de status e tela Rede por cabo</title>
+<style>
+  :root { --bg1:#1d222b; --bg2:#0d0f14; --tx:#e8eaed; --mut:#9aa3b2; --dim:#5c6574; --ok:#3ddc84; --warn:#ffb74d; --bad:#ff6b6b; --acc:#4da3ff; --card:#1a1f28; --line:#2a3140; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; color:var(--tx); font-family:-apple-system,"Roboto","Segoe UI",sans-serif; padding:32px; }
+  h1 { font-size:22px; font-weight:600; margin:8px 0 4px; }
+  p.note { color:#aab; font-size:15px; margin:0 0 14px; max-width:960px; line-height:1.45; }
+  .tv { width:960px; height:540px; overflow:hidden; border-radius:10px; box-shadow:0 0 0 1px #333; margin-bottom:36px; position:relative; }
+  .s { width:1920px; height:1080px; transform:scale(.5); transform-origin:0 0; position:absolute; left:0; top:0;
+       background:radial-gradient(1200px 700px at 20% 0%, var(--bg1), var(--bg2)); }
+  /* ---------- home ---------- */
+  .brand { position:absolute; left:112px; top:118px; font-size:44px; font-weight:600; }
+  .clock { position:absolute; right:112px; top:62px; text-align:right; }
+  .clock .t { font-size:64px; font-weight:300; letter-spacing:1px; }
+  .clock .d { font-size:26px; color:var(--mut); margin-top:2px; }
+  .status { position:absolute; right:112px; top:178px; display:flex; gap:32px; align-items:center; color:var(--mut); font-size:28px; }
+  .status .it { display:flex; align-items:center; gap:10px; }
+  .status svg { width:38px; height:38px; stroke:currentColor; fill:none; stroke-width:2; }
+  .status .low { color:var(--warn); }
+  .sec { position:absolute; left:112px; font-size:30px; color:#c9ced8; }
+  .row { position:absolute; left:112px; display:flex; gap:44px; }
+  .tile { width:390px; height:218px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:46px; font-weight:700; }
+  .tile.sm { width:304px; height:170px; font-size:36px; }
+  /* ---------- rede ---------- */
+  .wrap { position:absolute; left:144px; top:96px; right:144px; }
+  .chip { display:flex; align-items:center; gap:18px; font-size:44px; font-weight:600; }
+  .dot { width:22px; height:22px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 8px rgba(61,220,132,.15); }
+  .sub { color:var(--mut); font-size:28px; margin:14px 0 0 40px; }
+  .card { margin-top:56px; background:var(--card); border:1px solid var(--line); border-radius:28px; padding:48px 56px; display:flex; gap:64px; align-items:center; }
+  .hero { min-width:520px; }
+  .hero .lab { color:var(--mut); font-size:28px; }
+  .hero .num { font-size:150px; font-weight:300; line-height:1.05; letter-spacing:-2px; }
+  .hero .num small { font-size:44px; color:var(--mut); font-weight:400; letter-spacing:0; margin-left:12px; }
+  .side { display:flex; flex-direction:column; gap:26px; flex:1; }
+  .kv { display:flex; justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:18px; font-size:32px; }
+  .kv span:first-child { color:var(--mut); }
+  .verdict { display:inline-flex; align-items:center; gap:14px; font-size:32px; color:var(--ok); font-weight:600; }
+  .meta { color:var(--dim); font-size:24px; }
+  .btns { display:flex; gap:28px; margin-top:44px; }
+  .btn { padding:22px 40px; border-radius:16px; font-size:30px; background:#232a35; color:#c9ced8; border:3px solid transparent; }
+  .btn.f { background:#e8eaed; color:#0d0f14; border-color:#fff; transform:scale(1.05); box-shadow:0 10px 30px rgba(0,0,0,.5); }
+  .bar { height:14px; border-radius:7px; background:#232a35; margin-top:28px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:62%; background:linear-gradient(90deg,var(--acc),#8fd0ff); border-radius:7px; }
+  .steps { display:flex; gap:40px; margin-top:22px; font-size:26px; color:var(--dim); }
+  .steps .on { color:var(--tx); } .steps .done { color:var(--ok); }
+  .grid2 { margin-top:48px; display:grid; grid-template-columns:1fr 1fr; gap:0 80px; }
+  .grid2 .kv { font-size:30px; padding:20px 0; }
+</style>
+</head>
+<body>
+
+<h1>1 · Home com ícones de status (fixos, ao lado do relógio)</h1>
+<p class="note">Barra discreta no canto superior direito, como a do Mac: <b>bateria do controle</b> (o Fire OS informa em %, conferido no aparelho: 82%), <b>conexão</b> (ícone de cabo ou de Wi‑Fi com sinal) e um alerta só quando algo está errado (sem internet, atualização pronta). Cinza claro em uso normal; fica âmbar só quando pede atenção (ex.: pilha abaixo de 20%).</p>
+<div class="tv"><div class="s">
+  <div class="brand">TV Light</div>
+  <div class="clock"><div class="t">13:43</div><div class="d">Domingo, 6 de dezembro</div></div>
+  <div class="status">
+    <div class="it" title="Controle"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="20" rx="4"/><circle cx="12" cy="7" r="1.8"/><path d="M10.5 12h3M10.5 15h3"/></svg>82%</div>
+    <div class="it" title="Cabo"><svg viewBox="0 0 24 24"><path d="M6 9h12v8H6z"/><path d="M9 9V6h6v3M9 13v2M12 13v2M15 13v2"/></svg>Cabo</div>
+  </div>
+  <div class="sec" style="top:272px">Favoritos</div>
+  <div class="row" style="top:332px">
+    <div class="tile" style="background:#fff;color:#e00">YouTube</div><div class="tile" style="background:#fff;color:#e50914">NETFLIX</div>
+    <div class="tile" style="background:linear-gradient(180deg,#0b3a4d,#36c3d6)">Disney+</div><div class="tile" style="background:#111827">HBO max</div>
+  </div>
+  <div class="sec" style="top:610px">Apps</div>
+  <div class="row" style="top:670px">
+    <div class="tile sm" style="background:#00a8e1">prime video</div><div class="tile sm" style="background:#191414;color:#1ed760">Spotify</div>
+    <div class="tile sm" style="background:#f0003c">globoplay</div><div class="tile sm" style="background:#4a3f33">Appstore</div><div class="tile sm" style="background:#9146ff">twitch</div>
+  </div>
+</div></div>
+
+<p class="note"><b>Variações de estado</b> (mesmo lugar): Wi‑Fi com sinal · sem internet · pilha fraca · fone Bluetooth ligado (opcional).</p>
+<div class="tv" style="height:200px"><div class="s" style="height:400px">
+  <div class="status" style="top:40px;right:1290px">
+    <div class="it"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="20" rx="4"/><circle cx="12" cy="7" r="1.8"/><path d="M10.5 12h3M10.5 15h3"/></svg>82%</div>
+    <div class="it"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg>Wi‑Fi</div>
+  </div>
+  <div class="status" style="top:40px;right:720px">
+    <div class="it"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="20" rx="4"/><circle cx="12" cy="7" r="1.8"/><path d="M10.5 12h3M10.5 15h3"/></svg>82%</div>
+    <div class="it low"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M3 3l18 18"/></svg>Sem internet</div>
+  </div>
+  <div class="status" style="top:40px;right:150px">
+    <div class="it low"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="20" rx="4"/><circle cx="12" cy="7" r="1.8"/><path d="M10.5 12h3M10.5 15h3"/></svg>15% · troque as pilhas</div>
+    <div class="it"><svg viewBox="0 0 24 24"><path d="M6 9h12v8H6z"/><path d="M9 9V6h6v3M9 13v2M12 13v2M15 13v2"/></svg>Cabo</div>
+  </div>
+  <div class="status" style="top:200px;right:1290px">
+    <div class="it"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="20" rx="4"/><circle cx="12" cy="7" r="1.8"/><path d="M10.5 12h3M10.5 15h3"/></svg>82%</div>
+    <div class="it"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg></div>
+    <div class="it"><svg viewBox="0 0 24 24"><path d="M6 9h12v8H6z"/><path d="M9 9V6h6v3M9 13v2M12 13v2M15 13v2"/></svg>Cabo</div>
+  </div>
+</div></div>
+
+<h1>2 · Tela "Rede por cabo" redesenhada — resultado</h1>
+<p class="note">Uma informação principal por tela: o <b>download em número grande</b> e um <b>veredito em palavras</b> ("Ótimo para 4K"). Upload e latência ao lado. "Recebido/Enviado" sai (era o total de dados trafegados desde a conexão, não velocidade). Endereços IP, adaptador e roteador vão para "Detalhes técnicos". O foco do controle já começa no botão de testar.</p>
+<div class="tv"><div class="s">
+  <div class="wrap">
+    <div class="chip"><span class="dot"></span>Conectado pelo cabo</div>
+    <div class="sub">Conexão estável · cabo a 1 Gb/s · Wi‑Fi de reserva</div>
+    <div class="card">
+      <div class="hero"><div class="lab">Download</div><div class="num">130<small>Mbps</small></div>
+        <div class="verdict" style="margin-top:18px">● Ótimo para 4K</div></div>
+      <div class="side">
+        <div class="kv"><span>Upload</span><span>90 Mbps</span></div>
+        <div class="kv"><span>Latência</span><span>70 ms</span></div>
+        <div class="meta">Medido pelo cabo hoje às 15:59</div>
+      </div>
+    </div>
+    <div class="btns"><div class="btn f">Testar velocidade</div><div class="btn">Detalhes técnicos</div></div>
+  </div>
+</div></div>
+
+<h1>3 · Durante o teste</h1>
+<p class="note">O número sobe ao vivo (como no fast.com e no teste da Netflix), uma barra mostra o andamento e as etapas ficam marcadas. O botão vira "Cancelar".</p>
+<div class="tv"><div class="s">
+  <div class="wrap">
+    <div class="chip"><span class="dot"></span>Conectado pelo cabo</div>
+    <div class="sub">Testando a velocidade da internet…</div>
+    <div class="card" style="display:block">
+      <div class="hero"><div class="lab">Baixando…</div><div class="num">118<small>Mbps</small></div></div>
+      <div class="bar"><i></i></div>
+      <div class="steps"><span class="done">✓ Latência 70 ms</span><span class="on">● Download</span><span>○ Upload</span></div>
+    </div>
+    <div class="btns"><div class="btn f">Cancelar</div></div>
+  </div>
+</div></div>
+
+<h1>4 · Detalhes técnicos (um nível abaixo)</h1>
+<p class="note">Só para quem quer conferir. Duas colunas, rótulo à esquerda e valor à direita. "Dados nesta conexão" substitui "Recebido/Enviado", com explicação.</p>
+<div class="tv"><div class="s">
+  <div class="wrap">
+    <div class="chip" style="font-size:40px">Detalhes técnicos</div>
+    <div class="grid2">
+      <div class="kv"><span>Adaptador</span><span>USB 10/100/1000 LAN</span></div>
+      <div class="kv"><span>Velocidade do cabo</span><span>1 Gb/s</span></div>
+      <div class="kv"><span>Endereço IPv4</span><span>192.168.x.x</span></div>
+      <div class="kv"><span>Roteador</span><span>192.168.x.1</span></div>
+      <div class="kv"><span>Endereço IPv6</span><span>ativo</span></div>
+      <div class="kv" style="grid-column:1/-1"><span>Dados usados desde que o cabo conectou</span><span>155 MB baixados · 120 MB enviados</span></div>
+    </div>
+    <div class="btns"><div class="btn f">Voltar</div></div>
+  </div>
+</div></div>
+
+</body>
+</html>
