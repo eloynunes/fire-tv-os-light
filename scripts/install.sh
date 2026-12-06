@@ -23,4 +23,6 @@ package_line=${badging%%$'\n'*}
 [[ "$package_line" == "package: name='$PKG' "* ]] || { echo "APK is not TV Light; refusing installation." >&2; exit 2; }
 # Android enforces signatures/version compatibility. On failure, stop immediately.
 adbd install -r "$APK"
+# Permite ao TV Light instalar as próprias atualizações (e as do app de rede por cabo) sem a tela de "fontes desconhecidas".
+adbd shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow || echo "Aviso: não foi possível liberar REQUEST_INSTALL_PACKAGES." >&2
 echo "Update accepted. Check accessibility manually; no service list was overwritten."

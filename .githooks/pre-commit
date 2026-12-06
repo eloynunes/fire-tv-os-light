@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Python nativo: o python3 do PATH pode ser x86 (Rosetta) e falhar ao chamar o git.
+PY=/usr/bin/python3; [[ -x "$PY" ]] || PY=python3
+# Repositório público: bloqueia dados pessoais nos arquivos do commit (scripts/privacy-check.py).
+exec "$PY" -I "$(git rev-parse --show-toplevel)/scripts/privacy-check.py" --staged

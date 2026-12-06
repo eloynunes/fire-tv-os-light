@@ -27,6 +27,7 @@ class SettingRow(
         setColor(Color.TRANSPARENT)
     }
     private val valueView: TextView
+    private var subtitleView: TextView? = null
 
     init {
         background = fill
@@ -41,10 +42,9 @@ class SettingRow(
         val texts = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(label(title, 17f, Color.WHITE, Typeface.create("sans-serif", Typeface.NORMAL)))
         if (subtitle != null) {
-            texts.addView(
-                label(subtitle, 13f, 0xFF9AA0AA.toInt(), Typeface.DEFAULT),
-                LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (2 * dp).toInt() },
-            )
+            val sv = label(subtitle, 13f, 0xFF9AA0AA.toInt(), Typeface.DEFAULT)
+            subtitleView = sv
+            texts.addView(sv, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (2 * dp).toInt() })
         }
         row.addView(texts, LinearLayout.LayoutParams(0, WRAP, 1f))
 
@@ -56,6 +56,10 @@ class SettingRow(
 
         pivotX = 0f
         setOnFocusChangeListener { _, f -> onFocus(f) }
+    }
+
+    fun setSubtitle(v: String) {
+        subtitleView?.text = v
     }
 
     fun setValue(v: String?) {

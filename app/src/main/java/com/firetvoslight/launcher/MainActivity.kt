@@ -42,6 +42,15 @@ class MainActivity : Activity(), LauncherScreen.Host {
         }
     }
 
+    // Com o TV Light na tela, reavalia a ociosidade para instalar uma atualização já baixada.
+    private val updateTick = object : Runnable {
+        override fun run() {
+            if (!resumed) return
+            Updater.maybeInstall(this@MainActivity, force = false)
+            main.postDelayed(this, UPDATE_TICK_MS)
+        }
+    }
+
     private val initialSweep = Runnable {
         if (resumed && repo.store.autoFree) memory.sweep(repo.store.aggressiveFree)
     }
@@ -57,6 +66,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
         screen = LauncherScreen(this, this)
         setContentView(screen.root)
         repo.addListener(screen)
+        Updater.onLauncherStart(applicationContext)
         // Desenha imediatamente a partir da lista em cache; o sistema é consultado em seguida.
         if (repo.installed.isNotEmpty()) render(repo.lastFocus)
     }
@@ -78,6 +88,9 @@ class MainActivity : Activity(), LauncherScreen.Host {
         if (screen.isEmpty && repo.installed.isNotEmpty()) render(repo.lastFocus)
         repo.reload()
         resumed = true
+        Updater.foreground = true
+        Updater.lastKeyAt = SystemClock.elapsedRealtime() // chegar aqui conta como atividade
+        main.postDelayed(updateTick, UPDATE_TICK_MS)
         // Libera a RAM logo após desenhar (não compete com o primeiro render).
         if (repo.store.autoFree) main.postDelayed(initialSweep, 350)
         main.postDelayed(periodicSweep, SWEEP_INTERVAL_MS)
@@ -86,6 +99,8 @@ class MainActivity : Activity(), LauncherScreen.Host {
     override fun onPause() {
         super.onPause()
         resumed = false
+        Updater.foreground = false
+        main.removeCallbacks(updateTick)
         main.removeCallbacks(initialSweep)
         main.removeCallbacks(periodicSweep)
         screen.finishMove()
@@ -179,6 +194,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Updater.lastKeyAt = SystemClock.elapsedRealtime()
         if (screen.handleMoveKey(event)) return true
         return when (KeyMap.map(event.keyCode)) {
             // Launcher não "sai" com Voltar.
@@ -191,6 +207,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
     private companion object {
         const val TAG = "TVLight"
         const val SWEEP_INTERVAL_MS = 20_000L
+        const val UPDATE_TICK_MS = 60_000L
         const val DIALOG_THEME = android.R.style.Theme_Material_Dialog_Alert
     }
 }

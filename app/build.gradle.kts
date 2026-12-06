@@ -11,8 +11,8 @@ android {
         applicationId = "com.firetvoslight.launcher"
         minSdk = 22
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.2.0"
+        versionCode = 6
+        versionName = "0.3.1"
     }
 
     // Optional owner-controlled release signing; credentials never belong in Git.
@@ -54,4 +54,6 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // O android.jar dos testes JVM só tem stubs de org.json; o real é só para testar o manifesto.
+    testImplementation("org.json:json:20240303")
 }

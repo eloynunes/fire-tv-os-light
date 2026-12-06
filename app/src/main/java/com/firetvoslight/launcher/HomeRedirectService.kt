@@ -18,10 +18,12 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.firetvoslight.launcher.core.AppEntry
 import com.firetvoslight.launcher.core.HomeRedirectPolicy
+import com.firetvoslight.launcher.core.InstallConfirmPolicy
 import com.firetvoslight.launcher.core.KeyAction
 import com.firetvoslight.launcher.core.KeyMap
 import com.firetvoslight.launcher.core.Section
@@ -60,6 +62,8 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         // O redirecionamento por acessibilidade abaixo permanece como alternativa.
         // Monta a cortina com antecedência para o primeiro Home já ser instantâneo.
         main.postDelayed({ if (instance === this) ensureCurtain() }, 2000)
+        // Após reiniciar, o pedido de USB do companheiro pode já estar na tela antes de o serviço ligar.
+        main.postDelayed({ if (instance === this) checkUsbDialog() }, 3000)
     }
 
     override fun onDestroy() {
@@ -77,6 +81,12 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event.packageName?.toString() in InstallConfirmPolicy.USB_DIALOG_PKGS) checkUsbDialog()
+        if (Updater.armed(this)) {
+            confirmTries = 0
+            main.removeCallbacks(confirmTick)
+            tryConfirm()
+        }
         when (HomeRedirectPolicy.decide(event.packageName?.toString(), packageName, bypass, launchingPkg, event.className?.toString())) {
             HomeRedirectPolicy.Action.REDIRECT -> {
                 showCurtain()
@@ -103,6 +113,69 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         cancelAlarm(this, Intent(this, MainActivity::class.java), REQ_LAUNCHER)
         cancelPendingApp()
         hideCurtain()
+    }
+
+    // ---------- auto-confirmação das atualizações (só com marcador ativo; ver InstallConfirmPolicy) ----------
+
+    @Volatile private var cableUsbUntil = 0L
+
+    /** Janela da System UI: se o companheiro está pedindo USB, libera o clique em "Permitir sempre" por 1 min. */
+    private fun checkUsbDialog() {
+        Thread {
+            if (CableStatusReader.needsUsbPermission(this)) main.post {
+                cableUsbUntil = System.currentTimeMillis() + 60_000
+                confirmTries = 0
+                main.removeCallbacks(confirmTick)
+                tryConfirm()
+            }
+        }.start()
+    }
+
+    private var confirmTries = 0
+    private val confirmTick = Runnable { tryConfirm() }
+
+    // Pacotes que atendem a instalação de APK (nomes conhecidos + o que o sistema resolve).
+    private val installers: Set<String> by lazy {
+        val probe = Intent("android.intent.action.INSTALL_PACKAGE").setDataAndType(android.net.Uri.parse("content://x/a.apk"), "application/vnd.android.package-archive")
+        InstallConfirmPolicy.INSTALLERS + packageManager.queryIntentActivities(probe, 0).map { it.activityInfo.packageName }
+    }
+
+    /** O conteúdo da janela pode demorar a aparecer: tenta algumas vezes em vez de ouvir todo evento de conteúdo. */
+    private fun tryConfirm() {
+        // O diálogo de USB é janela de sistema (tipo alerta): não é a "janela ativa"; procura em todas as janelas.
+        val roots = (listOf(rootInActiveWindow) + windows.map { it.root }).filterNotNull().distinctBy { it.windowId }
+        for (root in roots) {
+            val text = StringBuilder().also { collectText(root, it, 0) }
+            val action = InstallConfirmPolicy.decide(
+                Updater.marker(this), maxOf(Updater.usbUntil(this), cableUsbUntil), System.currentTimeMillis(),
+                root.packageName?.toString(), installers, text.toString(),
+            )
+            val target = when (action) {
+                InstallConfirmPolicy.Action.CONFIRM_INSTALL ->
+                    findNode(root, 0) { InstallConfirmPolicy.isConfirmButton(it.viewIdResourceName, it.text?.toString(), it.isClickable) }
+                InstallConfirmPolicy.Action.ALLOW_USB ->
+                    findNode(root, 0) { it.viewIdResourceName == InstallConfirmPolicy.USB_ALWAYS_ID }
+                InstallConfirmPolicy.Action.NONE -> null
+            }
+            if (target != null && target.isEnabled && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                Log.i(TAG, "confirmado automaticamente: $action")
+                return
+            }
+        }
+        if (++confirmTries < 6) main.postDelayed(confirmTick, 500)
+    }
+
+    private fun collectText(n: AccessibilityNodeInfo, out: StringBuilder, depth: Int) {
+        n.text?.let { out.append(it).append('\n') }
+        if (depth < MAX_DEPTH) for (i in 0 until n.childCount) n.getChild(i)?.let { collectText(it, out, depth + 1) }
+    }
+
+    private fun findNode(n: AccessibilityNodeInfo, depth: Int, match: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
+        if (match(n)) return n
+        if (depth < MAX_DEPTH) for (i in 0 until n.childCount) {
+            n.getChild(i)?.let { c -> findNode(c, depth + 1, match)?.let { return it } }
+        }
+        return null
     }
 
     // ---------- cortina ----------
@@ -221,6 +294,7 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         private const val TAG = "TVLight"
         const val AMAZON_HOME = "com.amazon.tv.launcher"
         private const val CURTAIN_MAX_MS = 10_000L
+        private const val MAX_DEPTH = 12
         private const val REQ_LAUNCHER = 0
         private const val REQ_APP = 1
         private var lastOpen = 0L

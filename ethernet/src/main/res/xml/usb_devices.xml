@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Realtek RTL8153 (0bda:8153) -->
+    <usb-device vendor-id="3034" product-id="33107" />
+</resources>

@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import java.util.concurrent.Executors
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
@@ -21,6 +22,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.firetvoslight.launcher.core.AppEntry
+import com.firetvoslight.launcher.core.CableStatus
 import com.firetvoslight.launcher.core.KeyAction
 import com.firetvoslight.launcher.core.KeyMap
 
@@ -40,6 +42,20 @@ class SettingsActivity : Activity() {
     private lateinit var listHolder: FrameLayout
     private val stack = ArrayDeque<Panel>()
     private var current: View? = null
+    private var cableHolder: LinearLayout? = null
+    private var cableRow: SettingRow? = null
+    private var updateRow: SettingRow? = null
+    private var checking = false
+    private var visible = false
+    private val io = Executors.newSingleThreadExecutor()
+    private val cableTick = object : Runnable {
+        override fun run() {
+            if (!visible) return
+            refreshCable()
+            updateRow?.setSubtitle(updateSubtitle())
+            main.postDelayed(this, CABLE_REFRESH_MS)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,6 +69,45 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         repo.reload()
+        visible = true
+        main.removeCallbacks(cableTick)
+        cableTick.run()
+    }
+
+    override fun onPause() {
+        visible = false
+        main.removeCallbacks(cableTick)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        io.shutdownNow()
+        super.onDestroy()
+    }
+
+    /** Consulta o companheiro fora da thread principal; sem ele, a linha some. */
+    private fun refreshCable() {
+        try {
+            io.execute {
+                val status = CableStatusReader.read(this)
+                main.post { if (visible) applyCable(status) }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Activity encerrando.
+        }
+    }
+
+    private fun applyCable(status: CableStatus?) {
+        val holder = cableHolder ?: return
+        if (status == null) {
+            if (cableRow != null) { holder.removeAllViews(); cableRow = null }
+            return
+        }
+        val r = cableRow ?: row(getString(R.string.set_cable), subtitle = status.title, accent = true) {
+            openSafely(CableStatusReader.detailsIntent())
+        }.also { cableRow = it; add(holder, it) }
+        r.setSubtitle(status.title)
+        r.setValue(if (status.ok) getString(R.string.on) else null)
     }
 
     private fun buildRoot(): View {
@@ -152,10 +207,53 @@ class SettingsActivity : Activity() {
         add(list, row(getString(R.string.set_memory), subtitle = getString(R.string.set_memory_sub)) { push(memoryPanel()) })
         add(list, row(getString(R.string.set_apps), subtitle = getString(R.string.set_apps_sub)) { push(appsPanel()) })
         add(list, row(getString(R.string.set_home), value = homeStatus(), accent = true) { push(homePanel()) })
+        // Linha do companheiro de rede por cabo: só aparece se o app estiver instalado (ver refreshCable).
+        cableRow = null
+        cableHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        list.addView(cableHolder, LinearLayout.LayoutParams(MATCH, WRAP))
+        updateRow = row(getString(R.string.set_updates), subtitle = updateSubtitle()) { onUpdateClick() }.also { add(list, it) }
         add(list, row(getString(R.string.settings_fire)) {
             openSafely(Intent(Settings.ACTION_SETTINGS))
         })
         add(list, row(getString(R.string.set_about), value = "v" + BuildInfo.version(this)) { push(aboutPanel()) })
+    }
+
+    private fun updateSubtitle(): String {
+        val v = BuildInfo.version(this)
+        val last = Updater.lastCheck(this)
+        return when {
+            !Updater.supported -> getString(R.string.upd_unsupported)
+            checking -> getString(R.string.upd_checking)
+            Updater.pending(this).isNotEmpty() -> getString(R.string.upd_pending)
+            last == 0L -> getString(R.string.upd_never, v)
+            !Updater.lastOk(this) -> getString(R.string.upd_offline, v)
+            else -> getString(R.string.upd_checked, v, whenText(last))
+        }
+    }
+
+    private fun whenText(ms: Long): String {
+        val loc = java.util.Locale.forLanguageTag("pt-BR")
+        fun fmt(p: String) = java.text.SimpleDateFormat(p, loc).format(java.util.Date(ms))
+        val today = java.text.SimpleDateFormat("yyyyMMdd", loc).format(java.util.Date())
+        return if (fmt("yyyyMMdd") == today) getString(R.string.upd_today, fmt("HH:mm")) else fmt("dd/MM HH:mm")
+    }
+
+    /** OK: instala já o que foi baixado (o usuário pediu); senão verifica agora. */
+    private fun onUpdateClick() {
+        if (!Updater.supported || checking) return
+        if (Updater.pending(this).isNotEmpty()) {
+            Updater.maybeInstall(applicationContext, force = true)
+            Toast.makeText(this, R.string.upd_installing, Toast.LENGTH_SHORT).show()
+            return
+        }
+        checking = true
+        updateRow?.setSubtitle(updateSubtitle())
+        Updater.checkAsync(applicationContext) {
+            main.post {
+                checking = false
+                updateRow?.setSubtitle(updateSubtitle())
+            }
+        }
     }
 
     private fun memoryPanel() = Panel(getString(R.string.set_memory)) { list ->
@@ -291,6 +389,7 @@ class SettingsActivity : Activity() {
     private companion object {
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+        const val CABLE_REFRESH_MS = 3000L
     }
 }
 

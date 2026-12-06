@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Python nativo: o python3 do PATH pode ser x86 (Rosetta) e falhar ao chamar o git.
+PY=/usr/bin/python3; [[ -x "$PY" ]] || PY=python3
+exec "$PY" -I "$(git rev-parse --show-toplevel)/scripts/privacy-check.py" --message "$1"

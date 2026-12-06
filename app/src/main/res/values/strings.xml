@@ -47,6 +47,16 @@
     <string name="set_root_off">Indisponível nesta versão</string>
     <string name="set_unhide">Restaurar apps ocultos</string>
     <string name="set_reset_order">Redefinir ordem dos apps</string>
+    <string name="set_cable">Rede por cabo</string>
+    <string name="set_updates">Atualizações</string>
+    <string name="upd_checked">Versão %1$s · verificado %2$s</string>
+    <string name="upd_never">Versão %1$s · ainda não verificado</string>
+    <string name="upd_pending">Atualização baixada; instala quando a TV estiver ociosa</string>
+    <string name="upd_offline">Versão %1$s · não foi possível verificar; tenta de novo sozinho</string>
+    <string name="upd_checking">Verificando…</string>
+    <string name="upd_unsupported">Disponível só no Android 9 ou mais novo</string>
+    <string name="upd_installing">Instalando a atualização…</string>
+    <string name="upd_today">hoje %s</string>
     <string name="set_about">Sobre</string>
     <string name="set_about_text">Launcher leve para Fire TV. Alterações externas exigem reversão própria.</string>
 </resources>

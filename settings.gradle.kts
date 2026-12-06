@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "fire-tv-os-light"
-include(":app")
+include(":app", ":ethernet")

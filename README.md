@@ -1,6 +1,6 @@
 # TV Light
 
-A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.2.0** (versionCode 4).
+A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.3.1** (versionCode 6), with the companion **Rede por cabo 0.2.1** (versionCode 3).
 
 TV Light provides favorites, app ordering, hidden apps, remote-control navigation and an accessibility-based Home redirect. It does not replace Fire OS or install root.
 
@@ -12,8 +12,28 @@ Device-tested on Fire TV `sheldon` / `AFTSS`, Fire OS 7.7.1.7 (`PS7717.5741N`, i
 - Fire TV Settings open through Amazon's settings entry point. Home and Settings windows are distinguished so Settings are not redirected.
 - Automatic memory cleanup is disabled by default. Non-root cleanup requests do not guarantee that an app exits or that memory/performance improves.
 - Automatic Prime Video force-stop and privileged Home configuration are not implemented.
-- No `su` probing, kernel exploit, network permission or privileged backend is included in the app.
+- No `su` probing, kernel exploit or privileged backend is included. TV Light uses the network only for the daily update check described below.
 - Security review is limited: this project is not a certified secure product. Read [SECURITY.md](SECURITY.md) and [known issues](docs/KNOWN-ISSUES.md).
+
+## Wired Ethernet without root ("Rede por cabo")
+
+`ethernet/` is a companion app (`com.firetvoslight.ethernet`, no home-screen icon) that makes a USB Ethernet adapter work on Fire TV without root. Fire OS 7 on `sheldon` does not bring the adapter up: its kernel driver switches Realtek RTL8153B adapters (0bda:8153) away from the standard CDC-ECM mode and then does not support the chip. The app talks to the adapter directly through the Android USB host API and connects it to Android through a local VPN interface:
+
+- `usb/Rtl8153Device.kt`: userspace RTL8153B driver (vendor mode). Register logic derived from the BSD-licensed FreeBSD/OpenBSD `ure(4)` driver; its copyright notice is kept in the source files. Other adapters use the generic CDC-ECM driver (`usb/EcmDevice.kt`).
+- `net/`: userspace ARP, DHCPv4 (with lease reuse), IPv6 SLAAC/RDNSS and 1:1 address translation so the LAN address is not owned by the Wi-Fi interface.
+- Plug and play: starts on boot and on adapter attach; falls back to Wi-Fi automatically when the cable is unplugged. Status appears in TV Light Settings → "Rede por cabo".
+
+One-time setup with ADB (pre-authorizes the VPN and the USB adapter so no dialog is needed afterwards): `DEVICE=ip:port APK=/path/rede-por-cabo.apk ./scripts/ethernet-setup.sh`. Undo with `--uninstall`.
+
+Measured on the reference device (RTL8153B, gigabit link, 50 MB HTTP download): about 150 Mbps over the cable versus about 24 Mbps over the same device's Wi-Fi. The ceiling is the stick's USB 2.0 port and the userspace path.
+
+## Automatic updates
+
+TV Light checks `releases/latest/download/update.json` of this repository once a day, downloads silently, and installs only when the TV is idle (TV Light in front with no key pressed for 2 minutes and no audio playing, or screen off). Only TV Light and Rede por cabo, if already installed, are updated. An update is installed only if its SHA-256 matches the manifest, its version is newer, and its signing certificate equals the project certificate:
+
+`SHA-256 cdf3fbfca79de9b92c6d4242bd90e0f44d34508da5341405706ef1af0f50f1a7`
+
+The TV Light accessibility service confirms the system installer dialog only for an installation TV Light itself started, within a short time window. Releases are produced with `scripts/release.sh` (signing keys stay outside the repository; TV Light uses APK Signature Scheme v3 key rotation from the earlier debug certificate). Pre-grant the install permission once: `adb shell appops set com.firetvoslight.launcher REQUEST_INSTALL_PACKAGES allow` (done by `scripts/install.sh`).
 
 ## Help solve the remaining problems
 
@@ -33,7 +53,7 @@ Developer scripts now require an explicit `DEVICE` ADB serial or IP:port. `APK=/
 
 Sign your APK with a key you own and keep it secure. Android updates require a compatible signing certificate. Do not uninstall to bypass a certificate mismatch if you need to preserve app data.
 
-The privately tested APK used the existing local Android debug certificate for update compatibility. That certificate is not a production identity; no private signing key is distributed here.
+Earlier private builds used a local Android debug certificate. From 0.3.0 the project certificate above signs releases, with a v3 rotation proof so existing installs update without uninstalling. No private signing key is distributed here.
 
 ## Install and use
 
@@ -45,11 +65,21 @@ Updates preserve data when accepted by Android. Uninstalling does not undo exter
 
 ## Validation
 
-The 0.2.0 build passed 42 JVM tests and release lint with zero errors and 20 documented warnings. On the reference device, installation, the Settings button, Settings navigation, Home return, Netflix staying foreground during a short observation, and behavior after reboot were checked. These tests do not establish universal compatibility, DRM certification, long-term stability or absence of security bugs.
+0.3.1 / Rede por cabo 0.2.1: 61 JVM tests (app) and 137 JVM tests (ethernet) pass; release lint has zero errors. On the reference device (Fire TV `sheldon`, RTL8153B adapter, gigabit link) these were checked:
+
+- adapter driven in vendor mode; link, DHCPv4, IPv6 SLAAC and DNS over the cable;
+- six spaced 50 MB downloads entirely over the cable, 114 to 152 Mbps (Wi-Fi alone: about 24 Mbps);
+- LAN router reachable over the cable, about 1.2 ms;
+- simulated unplug: Wi-Fi keeps the internet up during the outage, and the cable is back about 2.6 s after replug;
+- after a reboot, Fire OS asks for USB access again. The TV Light accessibility service answers it ("Permitir sempre") only when the system dialog names Rede por cabo and the companion reports that it requested access. The cable was up about 1 s after the confirmation;
+- TV Light updated in place from the debug-signed 0.2.0 to the project-signed build through key rotation, keeping its data and accessibility service.
+
+These tests do not establish universal compatibility, DRM certification, long-term stability or absence of security issues.
 
 ## Repository layout
 
 - `app/`: Android app and JVM tests.
+- `ethernet/`: Rede por cabo companion app (USB Ethernet without root) and JVM tests.
 - `scripts/`: optional developer/device utilities; some legacy tools change device settings or create computer agents. Do not run them as a setup checklist.
 - `docs/KNOWN-ISSUES.md`: current limitations and risks.
 - `docs/OPEN-PROBLEMS.md`: the two unresolved goals and validation criteria.
@@ -60,4 +90,4 @@ The 0.2.0 build passed 42 JVM tests and release lint with zero errors and 20 doc
 
 ## Contributing and licensing
 
-Include device/build information and reproducible steps in reports; redact account information and media titles. Never attach signing keys, ADB keys, credentials or complete private device dumps. No license has been selected yet: public visibility alone does not grant an open-source license. Obtain permission before redistribution or reuse beyond applicable law.
+Include device/build information and reproducible steps in reports; redact account information and media titles. Never attach signing keys, ADB keys, credentials or complete private device dumps. Files derived from BSD-licensed code keep their original notices. No license has been selected yet for the rest: public visibility alone does not grant an open-source license. Obtain permission before redistribution or reuse beyond applicable law.
