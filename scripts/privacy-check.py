@@ -52,6 +52,11 @@ def denylist():
         return []
     with open(path, encoding="utf-8") as f:
         items = [l.strip() for l in f if l.strip() and not l.lstrip().startswith("#")]
+    # Entrada com caractere de controle (ex.: "\\b" virou backspace ao ser gravada pelo shell) nunca casaria:
+    # parar em vez de conferir em silêncio com uma lista quebrada.
+    broken = [n for n, v in enumerate(items, 1) if any(ord(ch) < 32 for ch in v)]
+    if broken:
+        sys.exit(f"Lista privada inválida (caractere de controle nas entradas {broken}): {path}")
     out = []
     for v in items:
         if v.startswith("re:"):  # expressão regular, ex.: re:\bfulano\b (palavra inteira)

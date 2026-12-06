@@ -22,13 +22,24 @@ class Blocks(unittest.TestCase):
             J(["fulano", "@", "gmail.com"]), J(["/Us", "ers/fulano/x"]), J(["10.", "0.0.7"]), J(["172.", "20.1.1"]),
             J(["192.", "168.0.9"]), J(["2804:14c", ":1:2::5"]), J(["3c:5a:", "b4:01:02:03"]), J(["G0", "70ABCD12345678"]),
             J(["-----BEGIN ", "PRIVATE KEY-----"]), J(["177.", "45.10.200"]),
-            "oi Beltrano", J(["AA-BB-CC-", "00-11-22"]), "aabbcc001122",  # lista privada: palavra, MAC com hífen e sem separador
+            "oi Beltrano", "Fulano Beltrano <1+fulano@users.noreply.github.com>", J(["AA-BB-CC-", "00-11-22"]), "aabbcc001122",  # lista privada: palavra, MAC com hífen e sem separador
         ]:
             self.blocked(line)
 
     def test_author_email(self):
         self.assertFalse(pc.author_ok(J(["fulano", "@", "gmail.com"])))
         self.assertTrue(pc.author_ok("contributors@tv-light.invalid"))
+
+
+class BrokenDenylist(unittest.TestCase):
+    def test_control_char_entry_fails_loudly(self):
+        import subprocess, sys
+        f = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
+        f.write("re:\x08nome\x08\n"); f.close()
+        env = dict(os.environ, TVLIGHT_PRIVATE_DENYLIST=f.name)
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/privacy-check.py"), "--all"], env=env, capture_output=True, text=True, cwd=ROOT)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("Lista privada inválida", r.stderr)
 
 
 class Allows(unittest.TestCase):
