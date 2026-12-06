@@ -59,6 +59,8 @@ class MainActivity : Activity(), LauncherScreen.Host {
         override fun onReceive(c: Context?, i: Intent?) = screen.updateClock()
     }
 
+    private val statusListener: (StatusMonitor.State) -> Unit = { screen.showStatus(it) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         repo.init(this)
@@ -67,6 +69,8 @@ class MainActivity : Activity(), LauncherScreen.Host {
         setContentView(screen.root)
         repo.addListener(screen)
         Updater.onLauncherStart(applicationContext)
+        StatusMonitor.init(this)
+        StatusMonitor.addListener(statusListener)
         // Desenha imediatamente a partir da lista em cache; o sistema é consultado em seguida.
         if (repo.installed.isNotEmpty()) render(repo.lastFocus)
     }
@@ -87,6 +91,8 @@ class MainActivity : Activity(), LauncherScreen.Host {
         }
         if (screen.isEmpty && repo.installed.isNotEmpty()) render(repo.lastFocus)
         repo.reload()
+        screen.showStatus(StatusMonitor.state)
+        StatusMonitor.resume(this)
         resumed = true
         Updater.foreground = true
         Updater.lastKeyAt = SystemClock.elapsedRealtime() // chegar aqui conta como atividade
@@ -106,11 +112,13 @@ class MainActivity : Activity(), LauncherScreen.Host {
         screen.finishMove()
         repo.lastFocus = screen.focusedTag()
         unregisterReceiver(timeReceiver)
+        StatusMonitor.pause()
     }
 
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
         repo.removeListener(screen)
+        StatusMonitor.removeListener(statusListener)
         super.onDestroy()
     }
 

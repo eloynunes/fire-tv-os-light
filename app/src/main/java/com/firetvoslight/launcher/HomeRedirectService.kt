@@ -219,6 +219,8 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         val s = screen ?: return
         if (s.isEmpty && LauncherRepo.installed.isNotEmpty()) s.render(null)
         s.updateClock()
+        StatusMonitor.init(this)
+        s.showStatus(StatusMonitor.state)
         notice?.visibility = View.GONE
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,

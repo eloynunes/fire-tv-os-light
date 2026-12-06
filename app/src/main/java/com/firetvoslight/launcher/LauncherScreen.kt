@@ -2,6 +2,7 @@ package com.firetvoslight.launcher
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
@@ -12,10 +13,12 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.firetvoslight.launcher.core.AppEntry
+import com.firetvoslight.launcher.core.HomeStatus
 import com.firetvoslight.launcher.core.Arranged
 import com.firetvoslight.launcher.core.KeyAction
 import com.firetvoslight.launcher.core.KeyMap
@@ -48,6 +51,8 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
 
     private lateinit var clock: TextView
     private lateinit var date: TextView
+    private lateinit var batteryItem: StatusItem
+    private lateinit var netItem: StatusItem
     private lateinit var favScroll: HorizontalScrollView
     private lateinit var favRow: LinearLayout
     private lateinit var favEmpty: TextView
@@ -92,8 +97,16 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         val clockBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
         clock = text("", 30f, Typeface.create("sans-serif-light", Typeface.NORMAL), 1f).apply { gravity = Gravity.END }
         date = text("", 13f, Typeface.DEFAULT, 0.6f).apply { gravity = Gravity.END }
-        clockBox.addView(clock)
-        clockBox.addView(date)
+        // Largura própria (não MATCH_PARENT): com a linha de status ao lado, a caixa mediria só ela e cortaria a data.
+        clockBox.addView(clock, LinearLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.END })
+        clockBox.addView(date, LinearLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.END })
+        // Ícones de status (como a barra de menus do Mac): bateria do controle e rede. Somem se não houver dado.
+        val statusRow = LinearLayout(ctx).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
+        batteryItem = StatusItem().also { statusRow.addView(it.view) }
+        netItem = StatusItem().also {
+            statusRow.addView(it.view, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = (16 * dp).toInt() })
+        }
+        clockBox.addView(statusRow, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (8 * dp).toInt(); gravity = Gravity.END })
         header.addView(clockBox)
         col.addView(header)
 
@@ -150,6 +163,50 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         val now = Date()
         clock.text = clockFmt.format(now)
         date.text = dateFmt.format(now).replaceFirstChar { it.uppercase() }
+    }
+
+    fun showStatus(st: StatusMonitor.State) {
+        val b = st.battery
+        if (b == null) batteryItem.hide() else batteryItem.show(
+            R.drawable.ic_st_remote,
+            if (b.low) ctx.getString(R.string.st_battery_low, b.percent) else ctx.getString(R.string.st_battery, b.percent),
+            ctx.getString(R.string.cd_battery, b.percent), b.low,
+        )
+        when (val n = st.net) {
+            null -> netItem.hide()
+            HomeStatus.Net.Cable -> netItem.show(R.drawable.ic_st_cable, ctx.getString(R.string.st_cable), ctx.getString(R.string.cd_cable), false)
+            is HomeStatus.Net.Wifi -> netItem.show(
+                when (n.bars) { 1 -> R.drawable.ic_st_wifi_1; 2 -> R.drawable.ic_st_wifi_2; else -> R.drawable.ic_st_wifi_3 },
+                ctx.getString(R.string.st_wifi), ctx.getString(R.string.cd_wifi, n.bars), false,
+            )
+            HomeStatus.Net.Offline -> netItem.show(R.drawable.ic_st_offline, ctx.getString(R.string.st_offline), ctx.getString(R.string.st_offline), true)
+        }
+    }
+
+    /** Um ícone com texto ao lado; cinza discreto, âmbar quando pede atenção. */
+    private inner class StatusItem {
+        private val icon = ImageView(ctx)
+        private val label = text("", 14f, Typeface.DEFAULT, 1f)
+        val view = LinearLayout(ctx).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            val size = (19 * dp).toInt()
+            addView(icon, LinearLayout.LayoutParams(size, size).apply { marginEnd = (5 * dp).toInt() })
+            addView(label)
+        }
+
+        fun show(iconRes: Int, s: String, description: String, warn: Boolean) {
+            val color = if (warn) WARN else MUTED
+            @Suppress("DEPRECATION")
+            icon.setImageDrawable(ctx.resources.getDrawable(iconRes))
+            icon.setColorFilter(color, PorterDuff.Mode.SRC_IN) // SRC_IN respeita a transparência da cor
+            label.text = s
+            label.setTextColor(color)
+            view.contentDescription = description
+            view.visibility = View.VISIBLE
+        }
+
+        fun hide() { view.visibility = View.GONE }
     }
 
     // ---------- dados ----------
@@ -294,5 +351,7 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         const val COLUMNS = 5
         const val PAD_DP = 56
         const val GAP_DP = 22
+        val MUTED = Color.argb(0x99, 0xFF, 0xFF, 0xFF) // igual à data (60%)
+        val WARN = Color.rgb(0xFF, 0xB7, 0x4D)
     }
 }

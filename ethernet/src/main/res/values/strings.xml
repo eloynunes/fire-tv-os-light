@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Rede por cabo</string>
-    <string name="speed_run">Testar velocidade da internet</string>
-    <string name="speed_again">Testar de novo</string>
-    <string name="speed_running">Testando…</string>
+    <string name="speed_run">Testar velocidade</string>
+    <string name="speed_cancel">Cancelar</string>
+    <string name="speed_cancelling">Cancelando…</string>
+    <string name="speed_title">Velocidade da internet</string>
+    <string name="speed_download">Download</string>
+    <string name="speed_upload">Upload</string>
+    <string name="speed_latency">Latência</string>
+    <string name="speed_ms">%1$d ms</string>
+    <string name="speed_testing_sub">Testando a velocidade da internet…</string>
     <string name="speed_latency_running">Medindo a latência…</string>
-    <string name="speed_down_running">Download: %1$s…</string>
-    <string name="speed_up_running">Upload: %1$s…</string>
-    <string name="speed_result">Download: %1$s · Upload: %2$s · Latência: %3$d ms\nMedido %4$s em %5$s</string>
-    <string name="speed_never">Nenhum teste feito ainda. Leva uns 20 segundos.</string>
-    <string name="speed_failed">Não foi possível testar: sem resposta do servidor de teste.</string>
+    <string name="speed_down_running">Baixando…</string>
+    <string name="speed_up_running">Enviando…</string>
+    <string name="speed_never">Ainda não testado. Leva uns 20 segundos.</string>
+    <string name="speed_failed">Não deu para medir agora. Tente de novo.</string>
     <string name="speed_via_cable">pelo cabo</string>
     <string name="speed_via_wifi">pelo Wi‑Fi</string>
+    <string name="details_open">Detalhes técnicos</string>
+    <string name="details_back">Voltar</string>
+    <string name="details_empty">Nenhum dado do cabo agora.</string>
+    <string name="details_note">Observação</string>
 </resources>

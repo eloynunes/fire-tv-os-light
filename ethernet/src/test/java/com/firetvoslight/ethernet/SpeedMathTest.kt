@@ -21,4 +21,20 @@ class SpeedMathTest {
         assertEquals("9,4 Mbps", SpeedMath.format(9.43))
         assertEquals("850 kbps", SpeedMath.format(0.85))
     }
+
+    @Test fun parts() {
+        assertEquals("130" to "Mbps", SpeedMath.parts(130.4))
+        assertEquals("9,4" to "Mbps", SpeedMath.parts(9.43))
+        assertEquals("850" to "kbps", SpeedMath.parts(0.85))
+    }
+
+    @Test fun verdictThresholds() {
+        assertEquals(SpeedMath.Verdict.GREAT, SpeedMath.verdict(25.0))
+        assertEquals(SpeedMath.Verdict.GOOD, SpeedMath.verdict(24.9))
+        assertEquals(SpeedMath.Verdict.GOOD, SpeedMath.verdict(5.0))
+        assertEquals(SpeedMath.Verdict.FAIR, SpeedMath.verdict(4.9))
+        assertEquals(SpeedMath.Verdict.FAIR, SpeedMath.verdict(3.0))
+        assertEquals(SpeedMath.Verdict.SLOW, SpeedMath.verdict(2.9))
+        assertEquals("Ótimo para 4K", SpeedMath.verdict(130.0).text)
+    }
 }

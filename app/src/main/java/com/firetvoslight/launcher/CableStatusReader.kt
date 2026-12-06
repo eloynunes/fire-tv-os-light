@@ -21,14 +21,17 @@ object CableStatusReader {
         null
     }
 
-    /** True quando o companheiro está esperando a autorização USB que ele mesmo pediu. Bloqueante. */
-    fun needsUsbPermission(ctx: Context): Boolean = try {
+    /** Fase bruta do companheiro ("ONLINE", "NEEDS_PERMISSION", ...); null se indisponível. Bloqueante. */
+    fun phase(ctx: Context): String? = try {
         ctx.contentResolver.query(URI, null, null, null, null)?.use { c ->
-            c.moveToFirst() && c.getString(c.getColumnIndexOrThrow("phase")) == "NEEDS_PERMISSION"
-        } ?: false
+            if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow("phase")) else null
+        }
     } catch (_: Exception) {
-        false
+        null
     }
+
+    /** True quando o companheiro está esperando a autorização USB que ele mesmo pediu. Bloqueante. */
+    fun needsUsbPermission(ctx: Context): Boolean = phase(ctx) == "NEEDS_PERMISSION"
 
     fun detailsIntent(): Intent =
         Intent().setComponent(ComponentName(PACKAGE, "$PACKAGE.StatusActivity")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

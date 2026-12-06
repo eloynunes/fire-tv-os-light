@@ -43,7 +43,9 @@ class SpeedTest(private val progress: (Stage, Double) -> Unit) {
             (System.nanoTime() - t0) / 1_000_000
         }
         // A primeira inclui DNS e TLS: fica de fora.
-        return SpeedMath.median(samples.drop(1))
+        val ms = SpeedMath.median(samples.drop(1))
+        progress(Stage.LATENCY, ms.toDouble()) // valor > 0 na etapa LATENCY = latência pronta
+        return ms
     }
 
     /** [STREAMS] conexões em paralelo por [DURATION_MS]; conta só depois do aquecimento ([WARMUP_MS]). */
@@ -137,7 +139,7 @@ class SpeedTest(private val progress: (Stage, Double) -> Unit) {
         private const val PINGS = 6
         private const val STREAMS = 4
         private const val WARMUP_MS = 1_500L
-        private const val DURATION_MS = 9_000L
+        const val DURATION_MS = 9_000L
         private const val CHUNK = 25_000_000L
     }
 }
@@ -153,9 +155,24 @@ object SpeedMath {
     }
 
     /** "148 Mbps" / "9,4 Mbps" / "850 kbps". */
-    fun format(mbps: Double): String = when {
-        mbps >= 100 -> "%.0f Mbps".format(mbps)
-        mbps >= 1 -> String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f Mbps", mbps)
-        else -> "%.0f kbps".format(mbps * 1000)
+    fun format(mbps: Double): String = parts(mbps).let { (n, u) -> "$n $u" }
+
+    /** Número e unidade separados, para o número grande da tela: ("148", "Mbps"), ("9,4", "Mbps"), ("850", "kbps"). */
+    fun parts(mbps: Double): Pair<String, String> = when {
+        mbps >= 100 -> "%.0f".format(mbps) to "Mbps"
+        mbps >= 1 -> String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f", mbps) to "Mbps"
+        else -> "%.0f".format(mbps * 1000) to "kbps"
+    }
+
+    /** O que a velocidade de download permite, pelas recomendações de Netflix e YouTube. */
+    enum class Verdict(val text: String) {
+        GREAT("Ótimo para 4K"), GOOD("Bom para Full HD"), FAIR("Dá para HD"), SLOW("Lenta"),
+    }
+
+    fun verdict(downMbps: Double): Verdict = when {
+        downMbps >= 25 -> Verdict.GREAT
+        downMbps >= 5 -> Verdict.GOOD
+        downMbps >= 3 -> Verdict.FAIR
+        else -> Verdict.SLOW
     }
 }

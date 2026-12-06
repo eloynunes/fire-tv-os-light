@@ -1,6 +1,11 @@
 package com.firetvoslight.ethernet
 
 import com.firetvoslight.ethernet.CableState.Phase
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /** Textos de status em português, usados pela tela e pelo resumo lido pelo TV Light. */
 object StatusText {
@@ -16,17 +21,65 @@ object StatusText {
         Phase.RETRYING -> "Reconectando o adaptador · usando Wi‑Fi" to false
     }
 
-    fun details(s: CableState.Snapshot): List<String> = buildList {
-        s.adapter?.let { add("Adaptador: $it") }
-        if (s.linkMbps > 0) add("Velocidade do cabo: ${s.linkMbps} Mb/s")
-        s.ipv4?.let { add("Endereço IPv4: $it") }
-        s.ipv6?.let { add("Endereço IPv6: $it") }
-        s.gateway?.let { add("Roteador: $it") }
-        if (s.phase == Phase.ONLINE && (s.rxBytes > 0 || s.txBytes > 0)) {
-            add("Recebido: ${mb(s.rxBytes)} · Enviado: ${mb(s.txBytes)}")
+    /** Linha curta sob a frase principal. */
+    fun subline(s: CableState.Snapshot): String = when (s.phase) {
+        Phase.ONLINE -> if (s.linkMbps > 0) "Cabo a ${link(s.linkMbps)} · Wi‑Fi de reserva" else "Wi‑Fi de reserva"
+        else -> s.detail ?: when (s.phase) {
+            Phase.NO_ADAPTER -> "Ligue o adaptador USB de rede na TV"
+            Phase.CABLE_UNPLUGGED -> "Ligue o cabo de rede no adaptador"
+            else -> "Tenta de novo sozinho"
         }
+    }
+
+    /** Velocidade do cabo (negociada com o roteador): "1 Gb/s", "2,5 Gb/s", "100 Mb/s". */
+    fun link(mbps: Long): String = when {
+        mbps >= 1000 && mbps % 1000 == 0L -> "${mbps / 1000} Gb/s"
+        mbps >= 1000 -> String.format(Locale.forLanguageTag("pt-BR"), "%.1f Gb/s", mbps / 1000.0)
+        else -> "$mbps Mb/s"
+    }
+
+    /** Pares rótulo/valor da tela "Detalhes técnicos" (só o que existe agora). */
+    fun detailRows(s: CableState.Snapshot): List<Pair<String, String>> = buildList {
+        s.adapter?.let { add("Adaptador" to it) }
+        if (s.linkMbps > 0) add("Velocidade do cabo" to link(s.linkMbps))
+        s.ipv4?.let { add("Endereço IPv4" to it) }
+        s.gateway?.let { add("Roteador" to it) }
+        s.ipv6?.let { add("Endereço IPv6" to it) }
+    }
+
+    /** Linha inteira dos detalhes: total de dados que passaram pelo cabo (não é velocidade). */
+    fun usage(s: CableState.Snapshot): String? =
+        if (s.phase == Phase.ONLINE && (s.rxBytes > 0 || s.txBytes > 0)) "${mb(s.rxBytes)} baixados · ${mb(s.txBytes)} enviados" else null
+
+    const val USAGE_LABEL = "Dados usados desde que o cabo conectou"
+
+    /** Resumo em texto para o TV Light (provider). */
+    fun details(s: CableState.Snapshot): List<String> = buildList {
+        detailRows(s).forEach { (k, v) -> add("$k: $v") }
+        usage(s)?.let { add("$USAGE_LABEL: $it") }
         s.detail?.let { add(it) }
     }
 
-    private fun mb(b: Long) = if (b >= 1_000_000_000) "%.1f GB".format(b / 1e9) else "%.0f MB".format(b / 1e6)
+    /** "Medido pelo cabo hoje às 15:59" / "ontem às" / "em 05/12 às". [path] é "pelo cabo" ou "pelo Wi‑Fi". */
+    fun measuredAt(path: String, atMs: Long, nowMs: Long, tz: TimeZone = TimeZone.getDefault()): String {
+        val pt = Locale.forLanguageTag("pt-BR")
+        fun day(ms: Long) = Calendar.getInstance(tz, pt).apply { timeInMillis = ms }.let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
+        val hour = SimpleDateFormat("HH:mm", pt).apply { timeZone = tz }.format(Date(atMs))
+        val yesterday = day(nowMs - 86_400_000L)
+        val whenText = when (day(atMs)) {
+            day(nowMs) -> "hoje às $hour"
+            yesterday -> "ontem às $hour"
+            else -> "em ${SimpleDateFormat("dd/MM", pt).apply { timeZone = tz }.format(Date(atMs))} às $hour"
+        }
+        return "Medido $path $whenText"
+    }
+
+    private fun mb(b: Long): String {
+        val pt = Locale.forLanguageTag("pt-BR")
+        return when {
+            b >= 1_000_000_000 -> String.format(pt, "%.1f GB", b / 1e9)
+            b >= 10_000_000 -> String.format(pt, "%.0f MB", b / 1e6)
+            else -> String.format(pt, "%.1f MB", b / 1e6)
+        }
+    }
 }

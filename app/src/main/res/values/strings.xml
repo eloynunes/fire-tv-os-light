@@ -59,4 +59,12 @@
     <string name="upd_today">hoje %s</string>
     <string name="set_about">Sobre</string>
     <string name="set_about_text">Launcher leve para Fire TV. Alterações externas exigem reversão própria.</string>
+    <string name="st_battery">%1$d%%</string>
+    <string name="st_battery_low">%1$d%% · troque as pilhas</string>
+    <string name="cd_battery">Bateria do controle: %1$d%%</string>
+    <string name="st_cable">Cabo</string>
+    <string name="cd_cable">Internet pelo cabo</string>
+    <string name="st_wifi">Wi‑Fi</string>
+    <string name="cd_wifi">Internet pelo Wi‑Fi, sinal %1$d de 3</string>
+    <string name="st_offline">Sem internet</string>
 </resources>
