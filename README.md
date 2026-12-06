@@ -1,6 +1,6 @@
 # TV Light
 
-A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.3.2** (versionCode 7), with the companion **Rede por cabo 0.2.1** (versionCode 3).
+A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.3.3** (versionCode 8), with the companion **Rede por cabo 0.3.0** (versionCode 4).
 
 TV Light provides favorites, app ordering, hidden apps, remote-control navigation and an accessibility-based Home redirect. It does not replace Fire OS or install root.
 
@@ -22,6 +22,7 @@ Device-tested on Fire TV `sheldon` / `AFTSS`, Fire OS 7.7.1.7 (`PS7717.5741N`, i
 - `usb/Rtl8153Device.kt`: userspace RTL8153B driver (vendor mode). Register logic derived from the BSD-licensed FreeBSD/OpenBSD `ure(4)` driver; its copyright notice is kept in the source files. Other adapters use the generic CDC-ECM driver (`usb/EcmDevice.kt`).
 - `net/`: userspace ARP, DHCPv4 (with lease reuse), IPv6 SLAAC/RDNSS and 1:1 address translation so the LAN address is not owned by the Wi-Fi interface.
 - Plug and play: starts on boot and on adapter attach; falls back to Wi-Fi automatically when the cable is unplugged. Status appears in TV Light Settings → "Rede por cabo".
+- Internet speed test (download, upload, latency) on that status screen, run only on request against Cloudflare's public speed test; the result says whether it was measured over the cable or Wi-Fi. Reference device over the cable: 130 Mbps down, 90 Mbps up.
 
 One-time setup with ADB (pre-authorizes the VPN and the USB adapter so no dialog is needed afterwards): `DEVICE=ip:port APK=/path/rede-por-cabo.apk ./scripts/ethernet-setup.sh`. Undo with `--uninstall`.
 

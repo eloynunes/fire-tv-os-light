@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Rede por cabo</string>
+    <string name="speed_run">Testar velocidade da internet</string>
+    <string name="speed_again">Testar de novo</string>
+    <string name="speed_running">Testando…</string>
+    <string name="speed_latency_running">Medindo a latência…</string>
+    <string name="speed_down_running">Download: %1$s…</string>
+    <string name="speed_up_running">Upload: %1$s…</string>
+    <string name="speed_result">Download: %1$s · Upload: %2$s · Latência: %3$d ms\nMedido %4$s em %5$s</string>
+    <string name="speed_never">Nenhum teste feito ainda. Leva uns 20 segundos.</string>
+    <string name="speed_failed">Não foi possível testar: sem resposta do servidor de teste.</string>
+    <string name="speed_via_cable">pelo cabo</string>
+    <string name="speed_via_wifi">pelo Wi‑Fi</string>
 </resources>

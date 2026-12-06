@@ -18,4 +18,4 @@ This was a targeted review of reachable Git objects and metadata, not a forensic
 
 ## Network use
 
-TV Light downloads `update.json` and release APKs from this repository's GitHub Releases once a day. It sends no identifiers beyond what any HTTPS request carries (IP address, user agent). Rede por cabo does not contact any server; it only carries the device's own traffic over the cable.
+TV Light downloads `update.json` and release APKs from this repository's GitHub Releases once a day. It sends no identifiers beyond what any HTTPS request carries (IP address, user agent). Rede por cabo contacts a server only when the user presses "Testar velocidade da internet" on its status screen: it then downloads and uploads test data to Cloudflare's public speed test (`speed.cloudflare.com`) for about 20 seconds. Otherwise it only carries the device's own traffic over the cable.
