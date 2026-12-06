@@ -196,7 +196,11 @@ object Updater {
             !f.isFile -> "ausente"
             sha256(f) != p.sha256 -> "sha256 diferente"
             else -> {
-                val info = ctx.packageManager.getPackageArchiveInfo(f.path, PackageManager.GET_SIGNING_CERTIFICATES)
+                // Android 9 só coleta os certificados de um APK em arquivo se GET_SIGNATURES vier junto;
+                // sem ele, signingInfo volta nulo e todo update seria rejeitado (visto no Fire OS 7).
+                @Suppress("DEPRECATION")
+                val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+                val info = ctx.packageManager.getPackageArchiveInfo(f.path, flags)
                 val installed = installedVersion(ctx, p.pkg)
                 when {
                     info == null -> "APK ilegível"

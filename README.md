@@ -1,6 +1,6 @@
 # TV Light
 
-A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.3.1** (versionCode 6), with the companion **Rede por cabo 0.2.1** (versionCode 3).
+A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.3.2** (versionCode 7), with the companion **Rede por cabo 0.2.1** (versionCode 3).
 
 TV Light provides favorites, app ordering, hidden apps, remote-control navigation and an accessibility-based Home redirect. It does not replace Fire OS or install root.
 
@@ -65,7 +65,7 @@ Updates preserve data when accepted by Android. Uninstalling does not undo exter
 
 ## Validation
 
-0.3.1 / Rede por cabo 0.2.1: 61 JVM tests (app) and 137 JVM tests (ethernet) pass; release lint has zero errors. On the reference device (Fire TV `sheldon`, RTL8153B adapter, gigabit link) these were checked:
+0.3.2 / Rede por cabo 0.2.1: 61 JVM tests (app) and 137 JVM tests (ethernet) pass; release lint has zero errors. On the reference device (Fire TV `sheldon`, RTL8153B adapter, gigabit link) these were checked:
 
 - adapter driven in vendor mode; link, DHCPv4, IPv6 SLAAC and DNS over the cable;
 - six spaced 50 MB downloads entirely over the cable, 114 to 152 Mbps (Wi-Fi alone: about 24 Mbps);
