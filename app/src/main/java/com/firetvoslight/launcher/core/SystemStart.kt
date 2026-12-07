@@ -9,6 +9,11 @@ object SystemStart {
     enum class Kind { LIVE_TV, LIVE_TV_SHOWN, HOME }
 
     private const val LIVE_CMP = "cmp=com.amazon.tv.livetv/.GuideWrapperActivity"
+    /**
+     * Com o app do guia desativado, o sistema ainda registra o pedido do botão, mas sem componente (nada abre
+     * e o vídeo segue). Forma exata medida no Fire em 07/12: só essa linha, sem cmp, vinda do sistema.
+     */
+    private const val LIVE_NO_GUIDE = "START u0 {act=android.intent.action.VIEW (has data) flg=0x10000000 (has extras)}"
     private const val HOME_CAT = "cat=[android.intent.category.HOME]"
     private const val AMAZON_HOME_CMP = "cmp=com.amazon.tv.launcher/"
 
@@ -24,6 +29,7 @@ object SystemStart {
         val intent = line.substring(i)
         return when {
             LIVE_CMP in intent -> Kind.LIVE_TV
+            intent.startsWith(LIVE_NO_GUIDE) -> Kind.LIVE_TV
             HOME_CAT in intent && AMAZON_HOME_CMP in intent -> Kind.HOME
             else -> null
         }

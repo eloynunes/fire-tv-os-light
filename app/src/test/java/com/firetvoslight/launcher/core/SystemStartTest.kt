@@ -22,4 +22,14 @@ class SystemStartTest {
 
     @Test fun guideShown() =
         assertEquals(Kind.LIVE_TV_SHOWN, SystemStart.parse("12-06 23:33:15.274 I/ActivityManager(  523): Displayed com.amazon.tv.livetv/.guide.GuideActivity: +1s10ms (total +989ms)"))
+
+    // 07/12 08:37: botão Ao vivo com o guia da Amazon desativado (pm disable-user). Nada abre; só esta linha.
+    private val liveNoGuide = "12-07 08:37:30.113 I/ActivityManager(  523): START u0 {act=android.intent.action.VIEW (has data) flg=0x10000000 (has extras)} from uid 1000"
+
+    @Test fun liveButtonWithGuideDisabled() = assertEquals(Kind.LIVE_TV, SystemStart.parse(liveNoGuide))
+
+    @Test fun guideDisabledFormOnlyFromSystemAndWithoutComponent() {
+        assertNull(SystemStart.parse(liveNoGuide.replace("from uid 1000", "from uid 10038")))
+        assertNull(SystemStart.parse(liveNoGuide.replace("(has extras)}", "cmp=com.exemplo/.Main (has extras)}")))
+    }
 }
