@@ -4,7 +4,7 @@
 
 This is a limited source review and device validation, not a full independent security audit. No claim is made that TV Light is free of vulnerabilities. Version 0.4.0 does not obtain root, probe su, change SELinux, block OTA or expose a shell server. SELinux remained Enforcing during the device checks.
 
-Network use: TV Light has the INTERNET permission only for the daily update check against this repository's GitHub releases (HTTPS only). Rede por cabo has it to carry the cable connection and for the speed test, which contacts Cloudflare's public speed test (speed.cloudflare.com) only when the user starts it. TV Light also reads the remote's battery level from the system Bluetooth service (BLUETOOTH permission) and the Wi-Fi signal level (ACCESS_WIFI_STATE) to show them on the home screen; neither is sent anywhere.
+Network use: TV Light has the INTERNET permission only for the daily update check against this repository's GitHub releases (HTTPS only). Rede por cabo has it to carry the cable connection and for the speed test, which contacts Cloudflare's public speed test (speed.cloudflare.com) only when the user starts it. For the home-screen weather, TV Light asks ipwho.is for the approximate location of the household's public IP address (at most once a day) and sends those coordinates, rounded to two decimals, to Open-Meteo (api.open-meteo.com) at most every 30 minutes while the home screen is visible. The location stays on the device and is never written to this repository. TV Light also reads the remote's battery level from the system Bluetooth service (BLUETOOTH permission) and the Wi-Fi signal level (ACCESS_WIFI_STATE) to show them on the home screen; neither is sent anywhere.
 
 ## Known risks
 

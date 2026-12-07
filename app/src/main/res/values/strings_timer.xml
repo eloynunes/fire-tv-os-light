@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="st_timer_off">Timer</string>
+    <string name="st_timer_on">Desliga em %1$d min</string>
+    <string name="cd_timer_off">Timer para desligar a TV: desligado. OK escolhe o tempo.</string>
+    <string name="cd_timer_on">A TV desliga em %1$d min. OK troca o tempo.</string>
+    <string name="timer_warn_early">A TV desliga em 5 minutos</string>
+    <string name="timer_last_title">A TV desliga em %1$d s</string>
+    <string name="timer_last_sub">Quer continuar assistindo?</string>
+    <string name="timer_extend">Mais 30 min</string>
+    <string name="timer_sleep_now">Desligar agora</string>
+    <string name="timer_picker_title">Desligar a TV em</string>
+    <string name="timer_picker_sub">Escolha o tempo</string>
+    <string name="timer_picker_active">Timer ligado: faltam %1$d min</string>
+    <string name="timer_option">%1$d min</string>
+    <string name="timer_off">Desligar timer</string>
+    <string name="timer_set_notice">A TV desliga em %1$d minutos</string>
+    <string name="timer_off_notice">Timer desligado</string>
+    <string name="set_live_timer">Botão TV ao vivo abre o timer</string>
+    <string name="set_live_timer_sub">O botão de TV ao vivo do controle passa a escolher quando a TV desliga</string>
+</resources>

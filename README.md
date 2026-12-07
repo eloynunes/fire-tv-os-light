@@ -1,8 +1,8 @@
 # TV Light
 
-A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.4.0** (versionCode 9), with the companion **Rede por cabo 0.4.0** (versionCode 5).
+A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.4.0** (versionCode 9), with the companion **Rede por cabo 0.4.0** (versionCode 5). Version 0.5.0 is in development and not yet released.
 
-TV Light provides favorites, app ordering, hidden apps, remote-control navigation, an accessibility-based Home redirect and, under the clock, the remote's battery level and the current connection (cable, Wi-Fi signal or no internet). It does not replace Fire OS or install root.
+TV Light provides favorites, app ordering, hidden apps, remote-control navigation, an accessibility-based Home redirect and, beside the clock, the weather, a sleep timer, the remote's battery level and the current connection (cable, Wi-Fi signal or no internet). The sleep timer (15 to 120 minutes, set on the home screen or with the remote's live-TV button) warns 5 minutes and 1 minute before it puts the Fire TV to sleep; the TV set turns off too when HDMI-CEC allows it. Weather location comes from the public IP address (see SECURITY.md). It does not replace Fire OS or install root.
 
 ## Support and limitations
 

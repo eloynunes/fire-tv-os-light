@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">Novidades da versão %1$s</string>
+    <!-- Trocar a cada versão (rascunho; o dono aprova antes de publicar). -->
+    <string name="whats_new_body">• Topo da home novo: hora grande e clima, timer, bateria e rede em pílulas.\n\n• Timer para desligar a TV: selecione \"Timer\" no topo ou aperte o botão de TV ao vivo do controle. Avisa 5 minutos e 1 minuto antes.\n\n• Selecione \"Cabo\" ou \"Wi‑Fi\" no topo para abrir o teste de velocidade.\n\n• Aviso na tela quando o cabo de rede cai e quando volta.</string>
+    <string name="whats_new_ok">OK</string>
+</resources>

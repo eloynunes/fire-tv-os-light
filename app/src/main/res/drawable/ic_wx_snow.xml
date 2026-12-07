@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone de status da home (traço; a cor vem do código). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,3 v18 M4.2,7.5 l15.6,9 M4.2,16.5 l15.6,-9 M9.5,4.5 l2.5,2 l2.5,-2 M9.5,19.5 l2.5,-2 l2.5,2" />
+</vector>

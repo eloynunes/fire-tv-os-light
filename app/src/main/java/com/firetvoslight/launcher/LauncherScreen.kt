@@ -23,6 +23,7 @@ import com.firetvoslight.launcher.core.Arranged
 import com.firetvoslight.launcher.core.KeyAction
 import com.firetvoslight.launcher.core.KeyMap
 import com.firetvoslight.launcher.core.Section
+import com.firetvoslight.launcher.core.SleepTimer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -37,6 +38,8 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         fun launch(e: AppEntry)
         fun options(section: Section, e: AppEntry)
         fun settings()
+        /** Ícone de rede da home: abre a tela Rede por cabo (velocidade e detalhes). */
+        fun network()
     }
 
     private val repo = LauncherRepo
@@ -51,6 +54,8 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
 
     private lateinit var clock: TextView
     private lateinit var date: TextView
+    private lateinit var weatherItem: StatusItem
+    private lateinit var timerItem: StatusItem
     private lateinit var batteryItem: StatusItem
     private lateinit var netItem: StatusItem
     private lateinit var favScroll: HorizontalScrollView
@@ -74,10 +79,13 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
 
     private fun build(): View {
         val root = FrameLayout(ctx)
-        root.background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.rgb(0x1C, 0x1F, 0x29), Color.rgb(0x0B, 0x0B, 0x0F)),
-        )
+        // Fundo estilo Apple: brilho suave vindo do canto de cima à esquerda, escurecendo para baixo.
+        root.background = GradientDrawable().apply {
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            colors = intArrayOf(Color.rgb(0x2A, 0x31, 0x42), Color.rgb(0x12, 0x14, 0x1B), Color.rgb(0x08, 0x08, 0x0B))
+            setGradientCenter(0.15f, 0f)
+            gradientRadius = dm.widthPixels * 1.1f
+        }
         val scroll = ScrollView(ctx).apply {
             isFillViewport = true
             clipChildren = false
@@ -88,26 +96,38 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
             orientation = LinearLayout.VERTICAL
             clipChildren = false
             clipToPadding = false
-            setPadding(pad, (28 * dp).toInt(), pad, (40 * dp).toInt())
+            setPadding(pad, (40 * dp).toInt(), pad, (40 * dp).toInt())
         }
 
-        val header = LinearLayout(ctx).apply { gravity = Gravity.BOTTOM }
-        val title = text(ctx.getString(R.string.app_name), 22f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 0.9f)
-        header.addView(title, LinearLayout.LayoutParams(0, WRAP, 1f))
-        val clockBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
-        clock = text("", 30f, Typeface.create("sans-serif-light", Typeface.NORMAL), 1f).apply { gravity = Gravity.END }
-        date = text("", 13f, Typeface.DEFAULT, 0.6f).apply { gravity = Gravity.END }
-        // Largura própria (não MATCH_PARENT): com a linha de status ao lado, a caixa mediria só ela e cortaria a data.
-        clockBox.addView(clock, LinearLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.END })
-        clockBox.addView(date, LinearLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.END })
-        // Ícones de status (como a barra de menus do Mac): bateria do controle e rede. Somem se não houver dado.
-        val statusRow = LinearLayout(ctx).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
-        batteryItem = StatusItem().also { statusRow.addView(it.view) }
-        netItem = StatusItem().also {
-            statusRow.addView(it.view, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = (16 * dp).toInt() })
+        // Topo estilo tela de bloqueio do iPhone: hora grande e fina à esquerda, data embaixo,
+        // status (clima, timer, bateria, rede) em pílulas de vidro no canto direito.
+        val header = LinearLayout(ctx).apply { gravity = Gravity.TOP }
+        val clockBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        clock = text("", 68f, Typeface.create("sans-serif-light", Typeface.NORMAL), 1f).apply {
+            letterSpacing = -0.02f
+            includeFontPadding = false
         }
-        clockBox.addView(statusRow, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (8 * dp).toInt(); gravity = Gravity.END })
-        header.addView(clockBox)
+        date = text("", 19f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 0.66f)
+        clockBox.addView(clock, LinearLayout.LayoutParams(WRAP, WRAP))
+        clockBox.addView(date, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (8 * dp).toInt() })
+        header.addView(clockBox, LinearLayout.LayoutParams(0, WRAP, 1f))
+        // Timer e rede podem ser selecionados (seta para cima a partir dos favoritos). Somem se não houver dado.
+        // Duas linhas alinhadas à direita: clima e timer em cima, bateria e rede embaixo.
+        val statusBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END; clipChildren = false; clipToPadding = false }
+        val gapPx = (CHIP_GAP_DP * dp).toInt()
+        fun line(top: Boolean) = LinearLayout(ctx).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL; clipChildren = false; clipToPadding = false }.also {
+            statusBox.addView(it, LinearLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.END; if (!top) topMargin = gapPx })
+        }
+        val upper = line(top = true)
+        val lower = line(top = false)
+        fun chip(row: LinearLayout, onClick: (() -> Unit)?, first: Boolean = false) = StatusItem(onClick).also {
+            row.addView(it.view, LinearLayout.LayoutParams(WRAP, WRAP).apply { if (!first) marginStart = gapPx })
+        }
+        weatherItem = chip(upper, null, first = true)
+        timerItem = chip(upper, { SleepTimerController.cycle(ctx); showTimer() })
+        batteryItem = chip(lower, null, first = true)
+        netItem = chip(lower, { host.network() })
+        header.addView(statusBox, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (10 * dp).toInt() })
         col.addView(header)
 
         col.addView(sectionLabel(R.string.favorites))
@@ -163,9 +183,20 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         val now = Date()
         clock.text = clockFmt.format(now)
         date.text = dateFmt.format(now).replaceFirstChar { it.uppercase() }
+        showTimer()
+    }
+
+    /** Timer para desligar: "Timer" quando desligado, minutos restantes quando ligado. */
+    fun showTimer() {
+        val left = SleepTimerController.endAt(ctx)?.let { SleepTimer.minutesLeft(it, System.currentTimeMillis()) } ?: 0
+        if (left > 0) timerItem.show(R.drawable.ic_st_timer, ctx.getString(R.string.st_timer_on, left), ctx.getString(R.string.cd_timer_on, left), false)
+        else timerItem.show(R.drawable.ic_st_timer, ctx.getString(R.string.st_timer_off), ctx.getString(R.string.cd_timer_off), false)
     }
 
     fun showStatus(st: StatusMonitor.State) {
+        val w = st.weather
+        if (w == null) weatherItem.hide()
+        else weatherItem.show(WeatherIcons.iconRes(w), ctx.getString(R.string.st_weather, w.tempC), ctx.getString(R.string.cd_weather, w.tempC), false)
         val b = st.battery
         if (b == null) batteryItem.hide() else batteryItem.show(
             R.drawable.ic_st_remote,
@@ -183,30 +214,57 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         }
     }
 
-    /** Um ícone com texto ao lado; cinza discreto, âmbar quando pede atenção. */
-    private inner class StatusItem {
+    /** Pílula de vidro com ícone e texto; âmbar quando pede atenção. Focada: branca com texto preto, um pouco maior. */
+    private inner class StatusItem(private val onClick: (() -> Unit)?) {
         private val icon = ImageView(ctx)
-        private val label = text("", 14f, Typeface.DEFAULT, 1f)
+        private val label = text("", 14f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 1f)
+        private var color = CHIP_TEXT
+        private val bg = GradientDrawable().apply {
+            cornerRadius = 100 * dp
+            setColor(CHIP_BG)
+            setStroke(maxOf(1, dp.toInt()), CHIP_EDGE)
+        }
         val view = LinearLayout(ctx).apply {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            val size = (19 * dp).toInt()
-            addView(icon, LinearLayout.LayoutParams(size, size).apply { marginEnd = (5 * dp).toInt() })
+            val size = (17 * dp).toInt()
+            addView(icon, LinearLayout.LayoutParams(size, size).apply { marginEnd = (7 * dp).toInt() })
             addView(label)
+            setPadding((14 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
+            background = bg
+            if (onClick != null) {
+                isFocusable = true
+                setOnClickListener { onClick.invoke() }
+                setOnFocusChangeListener { v, has ->
+                    bg.setColor(if (has) Color.WHITE else CHIP_BG)
+                    v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(120).start()
+                    paint()
+                }
+            }
         }
 
         fun show(iconRes: Int, s: String, description: String, warn: Boolean) {
-            val color = if (warn) WARN else MUTED
+            color = if (warn) WARN else CHIP_TEXT
             @Suppress("DEPRECATION")
             icon.setImageDrawable(ctx.resources.getDrawable(iconRes))
-            icon.setColorFilter(color, PorterDuff.Mode.SRC_IN) // SRC_IN respeita a transparência da cor
             label.text = s
-            label.setTextColor(color)
+            paint()
             view.contentDescription = description
             view.visibility = View.VISIBLE
         }
 
-        fun hide() { view.visibility = View.GONE }
+        private fun paint() {
+            val c = if (view.hasFocus()) Color.BLACK else color
+            icon.setColorFilter(c, PorterDuff.Mode.SRC_IN) // SRC_IN respeita a transparência da cor
+            label.setTextColor(c)
+        }
+
+        fun hide() {
+            // Some com o foco junto: devolve aos favoritos em vez de deixá-lo num item invisível.
+            val had = view.hasFocus()
+            view.visibility = View.GONE
+            if (had) focus(null)
+        }
     }
 
     // ---------- dados ----------
@@ -284,7 +342,7 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         val t = TileView(ctx, label, gridW, gridW * 9 / 16, dp)
         t.contentDescription = label
         @Suppress("DEPRECATION")
-        t.setIcon(ctx.resources.getDrawable(android.R.drawable.ic_menu_preferences), false)
+        t.setIcon(ctx.resources.getDrawable(R.drawable.ic_settings_tile), false)
         t.setOnClickListener { host.settings() }
         grid.addView(t, GridLayout.LayoutParams().apply { setMargins(0, 0, gap, gap) })
     }
@@ -351,7 +409,10 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         const val COLUMNS = 5
         const val PAD_DP = 56
         const val GAP_DP = 22
-        val MUTED = Color.argb(0x99, 0xFF, 0xFF, 0xFF) // igual à data (60%)
+        val CHIP_TEXT = Color.argb(0xD9, 0xFF, 0xFF, 0xFF)
+        val CHIP_BG = Color.argb(0x17, 0xFF, 0xFF, 0xFF)
+        val CHIP_EDGE = Color.argb(0x14, 0xFF, 0xFF, 0xFF)
         val WARN = Color.rgb(0xFF, 0xB7, 0x4D)
+        const val CHIP_GAP_DP = 14
     }
 }

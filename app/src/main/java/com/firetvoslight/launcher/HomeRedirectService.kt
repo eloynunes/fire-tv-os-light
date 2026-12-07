@@ -43,6 +43,8 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
     private var shown = false
     private var launchingPkg: String? = null
     private var pendingAppIntent: Intent? = null
+    private var timer: TimerOverlay? = null
+    private var lastLivePress = 0L
     private val dropCurtain = Runnable {
         cancelAlarm(this, Intent(this, MainActivity::class.java), REQ_LAUNCHER)
         cancelPendingApp()
@@ -56,6 +58,7 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
 
     override fun onServiceConnected() {
         instance = this
+        timer = TimerOverlay(this)
         LauncherRepo.init(this)
         LauncherRepo.store.homeLockDesired = true
         // A conexão do serviço não altera preferências de Home por root.
@@ -71,6 +74,8 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         cancelAlarm(this, Intent(this, MainActivity::class.java), REQ_LAUNCHER)
         cancelPendingApp()
         hideCurtain()
+        timer?.hideAll()
+        timer = null
         screen?.let { LauncherRepo.removeListener(it) }
         screen = null
         curtain = null
@@ -81,6 +86,7 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event.packageName?.toString() == LIVE_TV && LauncherRepo.store.liveButtonTimer) { onLiveButton(); return }
         if (event.packageName?.toString() in InstallConfirmPolicy.USB_DIALOG_PKGS) checkUsbDialog()
         if (Updater.armed(this)) {
             confirmTries = 0
@@ -113,6 +119,21 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         cancelAlarm(this, Intent(this, MainActivity::class.java), REQ_LAUNCHER)
         cancelPendingApp()
         hideCurtain()
+    }
+
+    // ---------- timer ----------
+
+    /**
+     * O botão de TV ao vivo abre o app de TV ao vivo da Amazon (o Fire OS não entrega a tecla a apps).
+     * Quando ele aparece, voltamos para o que estava na tela e abrimos a escolha do timer por cima.
+     */
+    private fun onLiveButton() {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastLivePress < 1500) return // o app avisa várias janelas por toque
+        lastLivePress = now
+        Log.i(TAG, "botão TV ao vivo: timer")
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        main.postDelayed({ timer?.picker() }, 350)
     }
 
     // ---------- auto-confirmação das atualizações (só com marcador ativo; ver InstallConfirmPolicy) ----------
@@ -273,6 +294,7 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
     // Menus ficam para o TV Light real (aparece em instantes).
     override fun options(section: Section, e: AppEntry) {}
     override fun settings() {}
+    override fun network() {}
 
     private fun openViaAlarm(i: Intent, req: Int) {
         val now = SystemClock.uptimeMillis()
@@ -295,6 +317,7 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
     companion object {
         private const val TAG = "TVLight"
         const val AMAZON_HOME = "com.amazon.tv.launcher"
+        private const val LIVE_TV = "com.amazon.tv.livetv"
         private const val CURTAIN_MAX_MS = 10_000L
         private const val MAX_DEPTH = 12
         private const val REQ_LAUNCHER = 0
@@ -307,6 +330,21 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
 
         /** true quando o serviço de acessibilidade está vinculado (a trava do Home está ativa). */
         val isActive: Boolean get() = instance != null
+
+        fun timerNotice(text: String) { instance?.timer?.notice(text) }
+        fun timerPrompt() { instance?.timer?.lastWarning() }
+        fun timerPicker() { instance?.timer?.picker() }
+
+        /**
+         * Põe o Fire TV para dormir (Android 9+: o mesmo caminho de "bloquear tela" da acessibilidade).
+         * A televisão desliga junto se ela e o Fire TV estiverem com HDMI-CEC ligado.
+         */
+        fun sleepNow(): Boolean {
+            val s = instance ?: return false
+            s.timer?.hideAll()
+            s.hideCurtain()
+            return android.os.Build.VERSION.SDK_INT >= 28 && s.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+        }
 
         private fun cancelAlarm(ctx: Context, i: Intent, req: Int) {
             PendingIntent.getActivity(ctx, req, i, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let { pi ->

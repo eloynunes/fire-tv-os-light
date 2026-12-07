@@ -21,6 +21,7 @@ import com.firetvoslight.launcher.core.AppEntry
 import com.firetvoslight.launcher.core.KeyAction
 import com.firetvoslight.launcher.core.KeyMap
 import com.firetvoslight.launcher.core.Section
+import com.firetvoslight.launcher.core.WhatsNew
 
 class MainActivity : Activity(), LauncherScreen.Host {
 
@@ -60,6 +61,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
     }
 
     private val statusListener: (StatusMonitor.State) -> Unit = { screen.showStatus(it) }
+    private val timerListener: () -> Unit = { main.post { screen.showTimer() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +73,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
         Updater.onLauncherStart(applicationContext)
         StatusMonitor.init(this)
         StatusMonitor.addListener(statusListener)
+        SleepTimerController.addListener(timerListener)
         // Desenha imediatamente a partir da lista em cache; o sistema é consultado em seguida.
         if (repo.installed.isNotEmpty()) render(repo.lastFocus)
     }
@@ -93,6 +96,8 @@ class MainActivity : Activity(), LauncherScreen.Host {
         repo.reload()
         screen.showStatus(StatusMonitor.state)
         StatusMonitor.resume(this)
+        screen.showTimer()
+        maybeShowWhatsNew()
         resumed = true
         Updater.foreground = true
         Updater.lastKeyAt = SystemClock.elapsedRealtime() // chegar aqui conta como atividade
@@ -119,6 +124,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
         main.removeCallbacksAndMessages(null)
         repo.removeListener(screen)
         StatusMonitor.removeListener(statusListener)
+        SleepTimerController.removeListener(timerListener)
         super.onDestroy()
     }
 
@@ -143,6 +149,22 @@ class MainActivity : Activity(), LauncherScreen.Host {
                 }
             }
         }
+    }
+
+    /** Depois de uma atualização, uma vez: o que mudou. */
+    private fun maybeShowWhatsNew() {
+        val prefs = getSharedPreferences("whats_new", MODE_PRIVATE)
+        val info = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull() ?: return
+        @Suppress("DEPRECATION") val current = info.versionCode
+        val seen = prefs.getInt("seen", 0).takeIf { it > 0 }
+        val show = WhatsNew.shouldShow(current, seen, info.lastUpdateTime > info.firstInstallTime)
+        prefs.edit().putInt("seen", current).apply()
+        if (!show) return
+        AlertDialog.Builder(this, DIALOG_THEME)
+            .setTitle(getString(R.string.whats_new_title, info.versionName))
+            .setMessage(R.string.whats_new_body)
+            .setPositiveButton(R.string.whats_new_ok, null)
+            .show()
     }
 
     // ---------- Host ----------
@@ -191,6 +213,15 @@ class MainActivity : Activity(), LauncherScreen.Host {
 
     override fun settings() {
         startActivity(Intent(this, SettingsActivity::class.java))
+    }
+
+    override fun network() {
+        // Sem o Rede por cabo instalado, as configurações de rede do Fire TV.
+        try {
+            startActivity(CableStatusReader.detailsIntent())
+        } catch (_: Throwable) {
+            openSafely(Intent(Settings.ACTION_WIFI_SETTINGS))
+        }
     }
 
     private fun openSafely(i: Intent) {

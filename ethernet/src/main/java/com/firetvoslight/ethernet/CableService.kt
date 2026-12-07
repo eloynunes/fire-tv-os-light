@@ -15,7 +15,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.os.Looper
 import android.util.Log
+import android.view.Gravity
+import android.widget.Toast
 import com.firetvoslight.ethernet.net.Clock
 import com.firetvoslight.ethernet.net.Ipv4Lease
 import com.firetvoslight.ethernet.net.Ipv6Config
@@ -87,6 +90,33 @@ class CableService : VpnService() {
         }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(usbEvents, filter, RECEIVER_NOT_EXPORTED)
         else registerReceiver(usbEvents, filter)
+        CableState.addListener(phaseWatch)
+    }
+
+    // ---------------- aviso na tela quando o cabo cai e volta ----------------
+
+    private val ui = Handler(Looper.getMainLooper())
+    private val notice = CableNotice()
+    private val noticeCheck = Runnable { notice.check(SystemClock.elapsedRealtime())?.let(::toast) }
+    private val phaseWatch: (CableState.Snapshot) -> Unit = { s ->
+        ui.post {
+            val online = s.phase == CableState.Phase.ONLINE
+            notice.phase(online, SystemClock.elapsedRealtime())?.let(::toast)
+            ui.removeCallbacks(noticeCheck)
+            if (!online) ui.postDelayed(noticeCheck, CableNotice.CONFIRM_MS + 100)
+        }
+    }
+
+    /** Aviso discreto por cima do que estiver na tela (filme incluído); some sozinho. */
+    private fun toast(e: CableNotice.Event) {
+        val text = getString(if (e == CableNotice.Event.DROPPED) R.string.notice_dropped else R.string.notice_restored)
+        log("aviso: $e")
+        runCatching {
+            Toast.makeText(this, text, Toast.LENGTH_LONG).apply {
+                val dp = resources.displayMetrics.density
+                setGravity(Gravity.BOTTOM or Gravity.END, (40 * dp).toInt(), (32 * dp).toInt())
+            }.show()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -103,6 +133,8 @@ class CableService : VpnService() {
     }
 
     override fun onDestroy() {
+        CableState.removeListener(phaseWatch)
+        ui.removeCallbacksAndMessages(null)
         running = false
         poke()
         session?.close()

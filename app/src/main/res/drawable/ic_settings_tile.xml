@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone de Ajustes do TV Light (desenho próprio: engrenagem metálica num cartão grafite). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF8A8F97" android:pathData="M24,4 h60 a20,20 0 0,1 20,20 v60 a20,20 0 0,1 -20,20 h-60 a20,20 0 0,1 -20,-20 v-60 a20,20 0 0,1 20,-20 z" />
+    <path android:fillType="evenOdd" android:fillColor="#FF2C3036" android:pathData="M49.89,24.28 L50.84,18.14 L57.16,18.14 L58.11,24.28 L65.30,26.21 L69.19,21.36 L74.67,24.52 L72.42,30.32 L77.68,35.58 L83.48,33.33 L86.64,38.81 L81.79,42.70 L83.72,49.89 L89.86,50.84 L89.86,57.16 L83.72,58.11 L81.79,65.30 L86.64,69.19 L83.48,74.67 L77.68,72.42 L72.42,77.68 L74.67,83.48 L69.19,86.64 L65.30,81.79 L58.11,83.72 L57.16,89.86 L50.84,89.86 L49.89,83.72 L42.70,81.79 L38.81,86.64 L33.33,83.48 L35.58,77.68 L30.32,72.42 L24.52,74.67 L21.36,69.19 L26.21,65.30 L24.28,58.11 L18.14,57.16 L18.14,50.84 L24.28,49.89 L26.21,42.70 L21.36,38.81 L24.52,33.33 L30.32,35.58 L35.58,30.32 L33.33,24.52 L38.81,21.36 L42.70,26.21 Z M38.00,54.00 a16.00,16.00 0 1,0 32.00,0 a16.00,16.00 0 1,0 -32.00,0 Z" />
+    <path android:strokeColor="#FF2A2D33" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M64.00,54.00 L70.50,54.00 M59.00,62.66 L62.25,68.29 M49.00,62.66 L45.75,68.29 M44.00,54.00 L37.50,54.00 M49.00,45.34 L45.75,39.71 M59.00,45.34 L62.25,39.71" />
+    <path android:fillType="evenOdd" android:fillColor="#FF2A2D33" android:pathData="M44.00,54.00 a10.00,10.00 0 1,0 20.00,0 a10.00,10.00 0 1,0 -20.00,0 Z M49.50,54.00 a4.50,4.50 0 1,0 9.00,0 a4.50,4.50 0 1,0 -9.00,0 Z" />
+</vector>

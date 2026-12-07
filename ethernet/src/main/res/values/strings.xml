@@ -21,4 +21,6 @@
     <string name="details_back">Voltar</string>
     <string name="details_empty">Nenhum dado do cabo agora.</string>
     <string name="details_note">Observação</string>
+    <string name="notice_dropped">Cabo desconectado · usando o Wi‑Fi</string>
+    <string name="notice_restored">Cabo de volta</string>
 </resources>

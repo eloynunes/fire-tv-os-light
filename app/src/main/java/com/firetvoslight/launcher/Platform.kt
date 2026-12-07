@@ -82,6 +82,11 @@ class PrefsStore(ctx: Context) {
         get() = sp.getBoolean(AGGRESSIVE, false)
         set(v) = sp.edit().putBoolean(AGGRESSIVE, v).apply()
 
+    /** O botão de TV ao vivo do controle abre o timer para desligar (o dono nunca usa TV ao vivo). */
+    var liveButtonTimer: Boolean
+        get() = sp.getBoolean("live_button_timer", true)
+        set(v) = sp.edit().putBoolean("live_button_timer", v).apply()
+
     /** O usuário já ativou o TV Light como tela inicial alguma vez (sobrevive à reinstalação). */
     var homeLockDesired: Boolean
         get() = sp.getBoolean(HOME_DESIRED, false)

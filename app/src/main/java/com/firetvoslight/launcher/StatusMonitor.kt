@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import com.firetvoslight.launcher.core.HomeStatus
+import com.firetvoslight.launcher.core.Weather
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
@@ -27,7 +28,11 @@ import java.util.concurrent.Executors
  * Com o controle dormindo o sistema não sabe o nível: fica o último lido.
  */
 object StatusMonitor {
-    data class State(val battery: HomeStatus.Battery? = null, val net: HomeStatus.Net? = null)
+    data class State(
+        val battery: HomeStatus.Battery? = null,
+        val net: HomeStatus.Net? = null,
+        val weather: Weather.Now? = null,
+    )
 
     @Volatile var state = State()
         private set
@@ -40,6 +45,8 @@ object StatusMonitor {
 
     private val listeners = CopyOnWriteArrayList<(State) -> Unit>()
     private val io = Executors.newSingleThreadExecutor()
+    // Clima em fila própria: a rede lenta não atrasa a bateria e o ícone de rede.
+    private val weatherIo = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val debounce = HomeStatus.OfflineDebounce()
     private var app: Context? = null
@@ -118,11 +125,16 @@ object StatusMonitor {
         io.execute {
             val level = runCatching { remoteLevel() }.getOrNull()
             val raw = runCatching { readNet(a) }.getOrElse { Log.w(TAG, "rede: $it"); null }
-            main.post { publish(a, level, raw) }
+            main.post { publish(a, level, raw, null) }
+        }
+        // Usa o cache de 30 min do WeatherFetcher: a cada minuto quase sempre é só leitura local.
+        weatherIo.execute {
+            val weather = WeatherFetcher.current(a) // null: sem dado recente (some, em vez de mostrar tempo velho)
+            main.post { if (weather != state.weather) { state = state.copy(weather = weather); listeners.forEach { it(state) } } }
         }
     }
 
-    private fun publish(a: Context, level: Int?, raw: HomeStatus.Net?) {
+    private fun publish(a: Context, level: Int?, raw: HomeStatus.Net?, weather: Weather.Now?) {
         var battery = state.battery
         if (level != null && level != battery?.percent) {
             battery = HomeStatus.battery(level)
@@ -133,7 +145,7 @@ object StatusMonitor {
             main.removeCallbacks(refreshNow)
             main.postDelayed(refreshNow, HomeStatus.OFFLINE_CONFIRM_MS + 200)
         }
-        val next = State(battery, net)
+        val next = State(battery, net, weather ?: state.weather)
         if (next == state) return
         state = next
         listeners.forEach { it(next) }

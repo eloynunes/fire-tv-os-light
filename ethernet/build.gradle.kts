@@ -12,8 +12,8 @@ android {
         // Fire OS 7 = Android 9 (API 28). Mirar 28 mantém o comportamento de serviço/boot desse sistema.
         minSdk = 26
         targetSdk = 28
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.5.0"
     }
 
     // Mesma chave do TV Light (scripts/signing-env.sh). Sem ela, o release fica sem assinatura.
