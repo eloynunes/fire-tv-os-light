@@ -45,6 +45,11 @@ object SleepTimerController {
         start(ctx, System.currentTimeMillis() + minutes * 60_000L, minutes)
     }
 
+    /** Teste pelo ADM/ADB: timer curto de [seconds] (não aparece na interface). */
+    fun test(ctx: Context, seconds: Int) {
+        start(ctx, System.currentTimeMillis() + seconds.coerceIn(10, 600) * 1000L, 1)
+    }
+
     fun cancel(ctx: Context) {
         sp(ctx).edit().clear().apply()
         alarms(ctx).cancel(pending(ctx))
@@ -117,4 +122,9 @@ object SleepTimerController {
 
 class SleepTimerReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) = SleepTimerController.onAlarm(c)
+}
+
+/** Só o ADB manda (exige DUMP): `am broadcast -a com.firetvoslight.launcher.TIMER_TEST --ei seconds 60`. */
+class SleepTimerTestReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) = SleepTimerController.test(c, i.getIntExtra("seconds", 60))
 }
