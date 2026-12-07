@@ -1,20 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Banner de Ajustes do TV Light (desenho próprio): engrenagem grande sobre fundo grafite, ocupando o cartão 16:9. -->
+<!-- Banner de Ajustes do TV Light (desenho próprio, no estilo dos ajustes da Apple): engrenagem escura de dentes finos,
+     anel interno e raios até o centro, sobre fundo prateado em degradê, ocupando o cartão 16:9. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
     <path android:pathData="M0,0 h320 v180 h-320 z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="320" android:endY="180"
-                android:startColor="#FF5A6472" android:endColor="#FF23272E" />
+            <gradient android:type="linear" android:startX="160" android:startY="0" android:endX="160" android:endY="180"
+                android:startColor="#FFEDEDF1" android:endColor="#FF9A9BA2" />
         </aapt:attr>
     </path>
-    <path android:fillType="evenOdd" android:pathData="M219.33,81.03 L231.71,83.53 L231.71,96.47 L219.33,98.97 L215.86,111.90 L225.34,120.25 L218.87,131.46 L206.89,127.43 L197.43,136.89 L201.46,148.87 L190.25,155.34 L181.90,145.86 L168.97,149.33 L166.47,161.71 L153.53,161.71 L151.03,149.33 L138.10,145.86 L129.75,155.34 L118.54,148.87 L122.57,136.89 L113.11,127.43 L101.13,131.46 L94.66,120.25 L104.14,111.90 L100.67,98.97 L88.29,96.47 L88.29,83.53 L100.67,81.03 L104.14,68.10 L94.66,59.75 L101.13,48.54 L113.11,52.57 L122.57,43.11 L118.54,31.13 L129.75,24.66 L138.10,34.14 L151.03,30.67 L153.53,18.29 L166.47,18.29 L168.97,30.67 L181.90,34.14 L190.25,24.66 L201.46,31.13 L197.43,43.11 L206.89,52.57 L218.87,48.54 L225.34,59.75 L215.86,68.10 Z M134,90 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0 Z">
+    <path android:fillType="evenOdd" android:pathData="M156.43,17.09 L157.46,9.04 L162.54,9.04 L163.57,17.09 L169.15,17.58 L171.55,9.83 L176.56,10.71 L176.17,18.81 L181.59,20.26 L185.30,13.05 L190.08,14.79 L188.29,22.70 L193.37,25.07 L198.28,18.61 L202.68,21.16 L199.54,28.64 L204.14,31.85 L210.09,26.35 L213.99,29.62 L209.60,36.44 L213.56,40.40 L220.38,36.01 L223.65,39.91 L218.15,45.86 L221.36,50.46 L228.84,47.32 L231.39,51.72 L224.93,56.63 L227.30,61.71 L235.21,59.92 L236.95,64.70 L229.74,68.41 L231.19,73.83 L239.29,73.44 L240.17,78.45 L232.42,80.85 L232.91,86.43 L240.96,87.46 L240.96,92.54 L232.91,93.57 L232.42,99.15 L240.17,101.55 L239.29,106.56 L231.19,106.17 L229.74,111.59 L236.95,115.30 L235.21,120.08 L227.30,118.29 L224.93,123.37 L231.39,128.28 L228.84,132.68 L221.36,129.54 L218.15,134.14 L223.65,140.09 L220.38,143.99 L213.56,139.60 L209.60,143.56 L213.99,150.38 L210.09,153.65 L204.14,148.15 L199.54,151.36 L202.68,158.84 L198.28,161.39 L193.37,154.93 L188.29,157.30 L190.08,165.21 L185.30,166.95 L181.59,159.74 L176.17,161.19 L176.56,169.29 L171.55,170.17 L169.15,162.42 L163.57,162.91 L162.54,170.96 L157.46,170.96 L156.43,162.91 L150.85,162.42 L148.45,170.17 L143.44,169.29 L143.83,161.19 L138.41,159.74 L134.70,166.95 L129.92,165.21 L131.71,157.30 L126.63,154.93 L121.72,161.39 L117.32,158.84 L120.46,151.36 L115.86,148.15 L109.91,153.65 L106.01,150.38 L110.40,143.56 L106.44,139.60 L99.62,143.99 L96.35,140.09 L101.85,134.14 L98.64,129.54 L91.16,132.68 L88.61,128.28 L95.07,123.37 L92.70,118.29 L84.79,120.08 L83.05,115.30 L90.26,111.59 L88.81,106.17 L80.71,106.56 L79.83,101.55 L87.58,99.15 L87.09,93.57 L79.04,92.54 L79.04,87.46 L87.09,86.43 L87.58,80.85 L79.83,78.45 L80.71,73.44 L88.81,73.83 L90.26,68.41 L83.05,64.70 L84.79,59.92 L92.70,61.71 L95.07,56.63 L88.61,51.72 L91.16,47.32 L98.64,50.46 L101.85,45.86 L96.35,39.91 L99.62,36.01 L106.44,40.40 L110.40,36.44 L106.01,29.62 L109.91,26.35 L115.86,31.85 L120.46,28.64 L117.32,21.16 L121.72,18.61 L126.63,25.07 L131.71,22.70 L129.92,14.79 L134.70,13.05 L138.41,20.26 L143.83,18.81 L143.44,10.71 L148.45,9.83 L150.85,17.58 Z M95.00,90 a65,65 0 1,0 130,0 a65,65 0 1,0 -130,0 Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="160" android:startY="18" android:endX="160" android:endY="162"
-                android:startColor="#FFF2F4F7" android:endColor="#FFAEB5BF" />
+            <gradient android:type="linear" android:startX="160" android:startY="9" android:endX="160" android:endY="171"
+                android:startColor="#FF55555C" android:endColor="#FF1C1C1F" />
         </aapt:attr>
     </path>
-    <path android:strokeColor="#FFDDE1E6" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M176.00,90.00 L186.00,90.00 M168.00,103.86 L173.00,112.52 M152.00,103.86 L147.00,112.52 M144.00,90.00 L134.00,90.00 M152.00,76.14 L147.00,67.48 M168.00,76.14 L173.00,67.48" />
-    <path android:fillType="evenOdd" android:fillColor="#FFDDE1E6" android:pathData="M144,90 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 Z M153,90 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z" />
+    <path android:fillType="evenOdd" android:pathData="M102.00,90 a58,58 0 1,0 116,0 a58,58 0 1,0 -116,0 Z M109.00,90 a51,51 0 1,0 102,0 a51,51 0 1,0 -102,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="160" android:startY="9" android:endX="160" android:endY="171"
+                android:startColor="#FF55555C" android:endColor="#FF1C1C1F" />
+        </aapt:attr>
+    </path>
+    <path android:fillType="evenOdd" android:pathData="M156.55,46.14 L157.44,41.07 L162.56,41.07 L163.45,46.14 L168.02,46.74 L170.19,42.07 L175.14,43.40 L174.69,48.52 L178.94,50.29 L182.25,46.34 L186.69,48.91 L184.92,53.74 L188.58,56.54 L192.79,53.59 L196.41,57.21 L193.46,61.42 L196.26,65.08 L201.09,63.31 L203.66,67.75 L199.71,71.06 L201.48,75.31 L206.60,74.86 L207.93,79.81 L203.26,81.98 L203.86,86.55 L208.93,87.44 L208.93,92.56 L203.86,93.45 L203.26,98.02 L207.93,100.19 L206.60,105.14 L201.48,104.69 L199.71,108.94 L203.66,112.25 L201.09,116.69 L196.26,114.92 L193.46,118.58 L196.41,122.79 L192.79,126.41 L188.58,123.46 L184.92,126.26 L186.69,131.09 L182.25,133.66 L178.94,129.71 L174.69,131.48 L175.14,136.60 L170.19,137.93 L168.02,133.26 L163.45,133.86 L162.56,138.93 L157.44,138.93 L156.55,133.86 L151.98,133.26 L149.81,137.93 L144.86,136.60 L145.31,131.48 L141.06,129.71 L137.75,133.66 L133.31,131.09 L135.08,126.26 L131.42,123.46 L127.21,126.41 L123.59,122.79 L126.54,118.58 L123.74,114.92 L118.91,116.69 L116.34,112.25 L120.29,108.94 L118.52,104.69 L113.40,105.14 L112.07,100.19 L116.74,98.02 L116.14,93.45 L111.07,92.56 L111.07,87.44 L116.14,86.55 L116.74,81.98 L112.07,79.81 L113.40,74.86 L118.52,75.31 L120.29,71.06 L116.34,67.75 L118.91,63.31 L123.74,65.08 L126.54,61.42 L123.59,57.21 L127.21,53.59 L131.42,56.54 L135.08,53.74 L133.31,48.91 L137.75,46.34 L141.06,50.29 L145.31,48.52 L144.86,43.40 L149.81,42.07 L151.98,46.74 Z M119.00,90 a41,41 0 1,0 82,0 a41,41 0 1,0 -82,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="160" android:startY="9" android:endX="160" android:endY="171"
+                android:startColor="#FF55555C" android:endColor="#FF1C1C1F" />
+        </aapt:attr>
+    </path>
+    <path android:strokeColor="#FF2C2C30" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M172.99,97.50 L196.37,111.00 M160.00,105.00 L160.00,132.00 M147.01,97.50 L123.63,111.00 M147.01,82.50 L123.63,69.00 M160.00,75.00 L160.00,48.00 M172.99,82.50 L196.37,69.00" />
+    <path android:fillType="evenOdd" android:fillColor="#FF2C2C30" android:pathData="M143.00,90 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0 Z M153.00,90 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z" />
 </vector>

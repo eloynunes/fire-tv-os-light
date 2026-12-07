@@ -130,13 +130,15 @@ class IconLoader(
 
     private val exec: ExecutorService = Executors.newSingleThreadExecutor()
     private val cache = HashMap<String, Icon>()
-    private val iconSize = (bannerH * 0.48f).toInt()
+    private val iconSize = (bannerH * TILE_ICON_SHARE).toInt()
     private var generation = 0
     // mtime do APK por pacote (evita stat a cada bind); invalidado na mudança de pacote.
     private val apkTimes = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     init {
         dir.mkdirs()
+        // Ícones gravados por versões antigas, em tamanho pequeno (ficavam borrados no cartão).
+        exec.execute { dir.listFiles()?.filter { it.name.endsWith("_i.webp") }?.forEach { it.delete() } }
     }
 
     /** [info] nulo = só tenta o disco (abertura a partir da lista em cache). */
@@ -203,13 +205,25 @@ class IconLoader(
         }
         if (info == null) return null
         val banner = loadBanner(info)
-        val icon = if (banner != null) Icon(banner, true) else Icon(render(info.loadIcon(pm), iconSize, iconSize, Bitmap.Config.ARGB_8888, false), false)
+        val icon = if (banner != null) Icon(banner, true) else Icon(render(sharpIcon(info), iconSize, iconSize, Bitmap.Config.ARGB_8888, false), false)
         file(key, !icon.isBanner).delete()
         FileOutputStream(file(key, icon.isBanner)).use {
             @Suppress("DEPRECATION")
             icon.bitmap.compress(Bitmap.CompressFormat.WEBP, 90, it)
         }
         return icon
+    }
+
+    /** Ícone na maior densidade que o app oferece: ampliado para o cartão, o da densidade da TV fica borrado. */
+    private fun sharpIcon(info: ActivityInfo): Drawable {
+        val id = info.iconResource
+        if (id != 0) try {
+            @Suppress("DEPRECATION")
+            pm.getResourcesForApplication(info.applicationInfo)
+                .getDrawableForDensity(id, android.util.DisplayMetrics.DENSITY_XXXHIGH)?.let { return it }
+        } catch (_: Exception) {
+        }
+        return info.loadIcon(pm)
     }
 
     private fun loadBanner(info: ActivityInfo): Bitmap? {
@@ -246,7 +260,7 @@ class IconLoader(
         return bmp
     }
 
-    private fun file(key: String, banner: Boolean) = File(dir, fileId(key) + if (banner) "_b.webp" else "_i.webp")
+    private fun file(key: String, banner: Boolean) = File(dir, fileId(key) + if (banner) "_b.webp" else "_i2.webp")
 
     private fun fileId(key: String) = key.replace('/', '#')
 }
