@@ -1,8 +1,8 @@
 # TV Light
 
-A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.5.9** (versionCode 19), with the companion **Rede por cabo 0.5.0** (versionCode 6).
+A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.6.0** (versionCode 20), with the companion **Rede por cabo 0.5.0** (versionCode 6).
 
-TV Light provides favorites, app ordering, hidden apps, remote-control navigation, an accessibility-based Home redirect and, beside the clock, the weather, a sleep timer, the remote's battery level and the current connection (cable, Wi-Fi signal or no internet). The sleep timer (15 to 120 minutes, set on the home screen or with the remote's live-TV button) warns 5 minutes and 1 minute before it puts the Fire TV to sleep; the TV set turns off too when HDMI-CEC allows it. Weather location comes from the public IP address (see SECURITY.md). It does not replace Fire OS or install root.
+TV Light provides favorites, app ordering, hidden apps, remote-control navigation, an accessibility-based Home redirect and, beside the clock, the weather, a sleep timer, the remote's battery level and the current connection (cable, Wi-Fi signal or no internet). The sleep timer (15 to 120 minutes, set on the home screen or with the remote's live-TV button) warns 5 minutes and 1 minute before it puts the Fire TV to sleep; the TV set turns off too when HDMI-CEC allows it. Weather location comes from the public IP address (see SECURITY.md). TV Light includes a screensaver with landscape and wildlife photos (10 public-domain photos; credits in [docs/WALLPAPERS.md](docs/WALLPAPERS.md)), the clock, the date and the weather. It does not replace Fire OS or install root.
 
 ## Support and limitations
 
@@ -62,11 +62,21 @@ Install a signed APK using Android's package installer or authorized ADB on your
 
 Remote controls: directional buttons navigate, OK opens an app, Menu or long-press OK opens options. In Move mode, directions reorder and OK confirms. Settings provides an explicit route to Amazon Home.
 
+Screensaver: Fire OS has no menu to pick a third-party screensaver, so enable it over ADB:
+
+```bash
+adb shell settings put secure screensaver_components com.firetvoslight.launcher/.TvLightDream
+adb shell settings put secure screensaver_enabled 1
+adb shell settings put system screen_off_timeout 600000
+```
+
+The last line starts the screensaver after 10 minutes without use. To go back to Amazon's screensaver, run `adb shell settings delete secure screensaver_components`.
+
 Updates preserve data when accepted by Android. Uninstalling does not undo external ADB settings, disabled packages or computer agents.
 
 ## Validation
 
-0.5.9 / Rede por cabo 0.5.0: 109 JVM tests (app) and 152 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the live-TV button (with the Amazon guide disabled) opened the sleep-timer pop-up over a playing video without pausing it, the sleep timer turned the TV off through the Alexa routine, and apps without a TV banner (and Settings) show large artwork across the whole tile.
+0.6.0 / Rede por cabo 0.5.0: 113 JVM tests (app) and 152 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the live-TV button (with the Amazon guide disabled) opened the sleep-timer pop-up over a playing video without pausing it, the sleep timer turned the TV off through the Alexa routine, and apps without a TV banner (and Settings) show large artwork across the whole tile. In 0.6.0 the screensaver started after the idle time, showed the photo, clock, date and weather, changed photo after 30 s and returned to TV Light on a key press.
 
 Earlier: 0.4.0 / Rede por cabo 0.4.0: 68 JVM tests (app) and 148 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the home showed the remote's battery and the cable connection, and the speed test over the cable measured 122 Mbps down, 104 Mbps up and 75 ms latency. The Wi-Fi, no-internet and low-battery displays are covered by JVM tests only.
 
