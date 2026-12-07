@@ -5,13 +5,17 @@ package com.firetvoslight.launcher.core
  * que o TV Light trata. O sistema registra o aperto milissegundos depois dele, bem antes de a tela mudar.
  */
 object SystemStart {
-    enum class Kind { LIVE_TV, HOME }
+    /** LIVE_TV: aperto do botão. LIVE_TV_SHOWN: o guia desenhou a tela (está na frente). HOME: botão Home. */
+    enum class Kind { LIVE_TV, LIVE_TV_SHOWN, HOME }
 
     private const val LIVE_CMP = "cmp=com.amazon.tv.livetv/.GuideWrapperActivity"
     private const val HOME_CAT = "cat=[android.intent.category.HOME]"
     private const val AMAZON_HOME_CMP = "cmp=com.amazon.tv.launcher/"
 
+    private const val LIVE_SHOWN = "Displayed com.amazon.tv.livetv/"
+
     fun parse(line: String): Kind? {
+        if (LIVE_SHOWN in line) return Kind.LIVE_TV_SHOWN
         val i = line.indexOf("START u0 {")
         if (i < 0) return null
         val uid = line.substringAfterLast("} from uid ", "").trim().takeWhile { it.isDigit() }

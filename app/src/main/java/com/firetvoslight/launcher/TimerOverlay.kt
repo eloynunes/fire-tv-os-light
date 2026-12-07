@@ -102,11 +102,14 @@ class TimerOverlay(private val svc: AccessibilityService) {
         showCard(text(svc.getString(R.string.timer_picker_title), 22f, true), text(sub, 15f, false), buttons, cover)
     }
 
-    /** Tira a cobertura: o fundo fica translúcido (o vídeo aparece atrás) e o cartão passa a receber o controle. */
-    fun reveal() {
+    /**
+     * O cartão passa a receber o controle. Com [showBehind] (o guia já saiu e o app de antes voltou), o fundo
+     * fica translúcido e o vídeo aparece escurecido atrás; sem ele, continua opaco (não mostra o guia).
+     */
+    fun reveal(showBehind: Boolean) {
         val v = card ?: return
         v.animate().cancel()
-        // O fundo continua opaco: o que muda atrás (guia saindo, app voltando) nunca aparece.
+        if (showBehind) v.setBackgroundColor(DIM)
         val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
         lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
         runCatching { wm.updateViewLayout(v, lp) }

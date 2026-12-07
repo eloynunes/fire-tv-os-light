@@ -17,7 +17,9 @@ class SystemStartTest {
         assertNull(SystemStart.parse(home.replace("from uid 1000", "from uid 10038")))
         assertNull(SystemStart.parse("I/ActivityManager(  525): START u0 {act=android.intent.action.MAIN cmp=com.amazon.firetv.youtube/dev.cobalt.app.MainActivity} from uid 1000"))
         assertNull(SystemStart.parse("I/ActivityManager(  525): START u0 {(has data) cmp=com.amazon.tv.livetv/.guide.GuideActivity (has extras)} from uid 10028"))
-        assertNull(SystemStart.parse("I/ActivityManager(  525): Displayed com.amazon.tv.livetv/.guide.GuideActivity: +1s265ms"))
         assertNull(SystemStart.parse(""))
     }
+
+    @Test fun guideShown() =
+        assertEquals(Kind.LIVE_TV_SHOWN, SystemStart.parse("12-06 23:33:15.274 I/ActivityManager(  523): Displayed com.amazon.tv.livetv/.guide.GuideActivity: +1s10ms (total +989ms)"))
 }
