@@ -2,10 +2,10 @@ package com.firetvoslight.launcher
 
 import android.content.Context
 import android.util.Log
+import com.firetvoslight.launcher.core.TvOffConfig
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 
 /**
  * Desliga a TV pelo mesmo caminho do "Alexa, desligue a TV": aciona um gatilho do Voice Monkey, que dispara
@@ -19,8 +19,9 @@ object TvPowerOff {
     private const val TAG = "TVLight"
     private const val PREFS = "tv_off"
     private const val FILE = "tv-off.txt"
-    private const val URL_BASE = "https://api-v3.voicemonkey.io/trigger"
     private const val TIMEOUT_MS = 8000
+    private const val ATTEMPTS = 3
+    private const val RETRY_DELAY_MS = 3000L
 
     /** Há token e gatilho guardados. */
     fun configured(ctx: Context): Boolean {
@@ -29,24 +30,35 @@ object TvPowerOff {
         return !p.getString("token", null).isNullOrEmpty() && !p.getString("device", null).isNullOrEmpty()
     }
 
-    /** Aciona o gatilho. BLOQUEANTE: chamar fora da thread principal. true = Voice Monkey aceitou. */
+    /**
+     * Aciona o gatilho. BLOQUEANTE: chamar fora da thread principal. true = Voice Monkey aceitou.
+     * Sem resposta (Wi‑Fi voltando) ou erro do servidor: tenta de novo, até [ATTEMPTS] vezes.
+     */
     fun trigger(ctx: Context): Boolean {
         if (!configured(ctx)) return false
         val p = prefs(ctx)
-        val q = "token=" + enc(p.getString("token", "")!!) + "&device=" + enc(p.getString("device", "")!!)
+        val url = TvOffConfig.triggerUrl(TvOffConfig.Config(p.getString("token", "")!!, p.getString("device", "")!!))
+        for (attempt in 1..ATTEMPTS) {
+            val code = request(url)
+            if (code == 200) return true
+            if (!TvOffConfig.shouldRetry(code) || attempt == ATTEMPTS) break
+            Thread.sleep(RETRY_DELAY_MS)
+        }
+        return false
+    }
+
+    private fun request(url: String): Int? {
         var c: HttpURLConnection? = null
         return try {
-            c = URL("$URL_BASE?$q").openConnection() as HttpURLConnection
+            c = URL(url).openConnection() as HttpURLConnection
             c.connectTimeout = TIMEOUT_MS
             c.readTimeout = TIMEOUT_MS
             c.instanceFollowRedirects = false
             c.setRequestProperty("User-Agent", "TVLight")
-            val code = c.responseCode
-            Log.i(TAG, "desligar TV: resposta $code")
-            code == 200
+            c.responseCode.also { Log.i(TAG, "desligar TV: resposta $it") }
         } catch (e: Exception) {
             Log.i(TAG, "desligar TV: falhou (${e.javaClass.simpleName})")
-            false
+            null
         } finally {
             c?.disconnect()
         }
@@ -56,14 +68,8 @@ object TvPowerOff {
         val f = File(ctx.getExternalFilesDir(null) ?: return, FILE)
         if (!f.isFile) return
         try {
-            val kv = f.readLines().mapNotNull { l ->
-                val i = l.indexOf('=')
-                if (i <= 0) null else l.substring(0, i).trim() to l.substring(i + 1).trim()
-            }.toMap()
-            val token = kv["token"]
-            val device = kv["device"]
-            if (!token.isNullOrEmpty() && !device.isNullOrEmpty()) {
-                prefs(ctx).edit().putString("token", token).putString("device", device).apply()
+            TvOffConfig.parse(f.readLines())?.let {
+                prefs(ctx).edit().putString("token", it.token).putString("device", it.device).apply()
                 Log.i(TAG, "desligar TV: configuração recebida")
             }
         } catch (_: Exception) {
@@ -73,6 +79,4 @@ object TvPowerOff {
     }
 
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 }
