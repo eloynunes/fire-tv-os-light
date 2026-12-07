@@ -11,8 +11,8 @@ android {
         applicationId = "com.firetvoslight.launcher"
         minSdk = 22
         targetSdk = 34
-        versionCode = 17
-        versionName = "0.5.7"
+        versionCode = 19
+        versionName = "0.5.9"
     }
 
     // Optional owner-controlled release signing; credentials never belong in Git.
