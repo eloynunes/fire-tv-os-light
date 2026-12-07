@@ -378,8 +378,13 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         val label = ctx.getString(R.string.settings)
         val t = TileView(ctx, label, gridW, gridW * 9 / 16, dp)
         t.contentDescription = label
+        // Banner próprio (vetor desenhado no tamanho do cartão): arte no cartão todo, nome embaixo no foco.
         @Suppress("DEPRECATION")
-        t.setIcon(ctx.resources.getDrawable(R.drawable.ic_settings_tile), false)
+        val art = ctx.resources.getDrawable(R.drawable.ic_settings_banner)
+        val h = gridW * 9 / 16
+        val bmp = android.graphics.Bitmap.createBitmap(gridW, h, android.graphics.Bitmap.Config.ARGB_8888)
+        art.setBounds(0, 0, gridW, h); art.draw(android.graphics.Canvas(bmp))
+        t.setIcon(android.graphics.drawable.BitmapDrawable(ctx.resources, bmp), true)
         t.setOnClickListener { host.settings() }
         grid.addView(t, GridLayout.LayoutParams().apply { setMargins(0, 0, gap, gap) })
     }

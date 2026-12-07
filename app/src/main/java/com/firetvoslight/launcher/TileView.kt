@@ -21,6 +21,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.firetvoslight.launcher.core.IconBackdrop
 
 /** Cartão 16:9 com legenda que aparece no foco (estilo "TV shelf"). */
 class TileView(
@@ -43,6 +44,8 @@ class TileView(
     }
     private var moving = false
     private var showCaption = true
+    private val defaultColor = PALETTE[(label.hashCode() and 0x7fffffff) % PALETTE.size]
+    private val cardBg = GradientDrawable().apply { cornerRadius = RADIUS * dp; setColor(defaultColor) }
 
     init {
         orientation = VERTICAL
@@ -50,10 +53,7 @@ class TileView(
         clipChildren = false
         clipToPadding = false
 
-        card.background = GradientDrawable().apply {
-            cornerRadius = RADIUS * dp
-            setColor(PALETTE[(label.hashCode() and 0x7fffffff) % PALETTE.size])
-        }
+        card.background = cardBg
         // Sem clipToOutline: o canto arredondado do banner vem do próprio desenho (RoundedBitmap).
         card.foreground = border
 
@@ -88,21 +88,29 @@ class TileView(
         val bmp = (d as? BitmapDrawable)?.bitmap
         image.setImageDrawable(if (isBanner && bmp != null) RoundedBitmap(bmp, RADIUS * dp * bmp.width / cardW) else d)
         val lp = image.layoutParams as FrameLayout.LayoutParams
+        inner.visibility = View.GONE
+        showCaption = true
         if (isBanner) {
+            cardBg.setColor(defaultColor)
             image.scaleType = ImageView.ScaleType.CENTER_CROP
-            lp.width = MATCH; lp.height = MATCH; lp.gravity = Gravity.NO_GRAVITY; lp.bottomMargin = 0
-            inner.visibility = View.GONE
-            showCaption = true
+            lp.width = MATCH; lp.height = MATCH
         } else {
-            // O nome já aparece dentro do cartão.
-            showCaption = false
-            caption.alpha = 0f
-            val s = (cardH * 0.48f).toInt()
+            // App sem banner de TV: ícone grande sobre a cor da borda dele, parecendo uma arte do cartão todo;
+            // o nome aparece embaixo no foco, como nos banners.
+            cardBg.setColor(bmp?.let { edgeColor(it) } ?: defaultColor)
+            val s = (cardH * ICON_SHARE).toInt()
             image.scaleType = ImageView.ScaleType.FIT_CENTER
-            lp.width = s; lp.height = s; lp.gravity = Gravity.CENTER; lp.bottomMargin = (cardH * 0.14f).toInt()
-            inner.visibility = View.VISIBLE
+            lp.width = s; lp.height = s
         }
+        lp.gravity = Gravity.CENTER; lp.bottomMargin = 0
         image.layoutParams = lp
+    }
+
+    private fun edgeColor(b: Bitmap): Int? = try {
+        val w = b.width; val h = b.height
+        IntArray(w * h).also { b.getPixels(it, 0, w, 0, 0, w, h) }.let { IconBackdrop.edgeColor(it, w, h) }
+    } catch (_: Exception) {
+        null
     }
 
     fun clearIcon() {
@@ -154,6 +162,7 @@ class TileView(
         const val WRAP = LayoutParams.WRAP_CONTENT
         const val RADIUS = 10f
         const val FOCUS_SCALE = 1.1f
+        const val ICON_SHARE = 0.86f
         const val ANIM_MS = 130L
         val ACCENT = Color.rgb(0x4D, 0xA3, 0xFF)
         val PALETTE = intArrayOf(

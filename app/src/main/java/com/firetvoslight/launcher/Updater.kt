@@ -243,6 +243,8 @@ object Updater {
         if (marker(ctx) != null) return // uma instalação por vez
         val p = pending(ctx).firstOrNull() ?: return
         if (!force && !idle(ctx)) return
+        // Timer correndo: instalar mataria o app na hora de chamar a Alexa e a TV ficaria ligada. Fica para depois.
+        if (!force && SleepTimerController.endAt(ctx) != null) return
         val f = file(ctx, p.pkg)
         if (verify(ctx, f, p)) commit(ctx, f, p)
     }

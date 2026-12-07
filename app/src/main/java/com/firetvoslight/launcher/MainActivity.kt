@@ -65,6 +65,8 @@ class MainActivity : Activity(), LauncherScreen.Host {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Puxa logo o tv-off.txt (token da Alexa) para o armazenamento privado e apaga o arquivo da pasta comum.
+        applicationContext.let { app -> Thread { TvPowerOff.configured(app) }.start() }
         repo.init(this)
         memory = MemoryManager(this)
         screen = LauncherScreen(this, this)
