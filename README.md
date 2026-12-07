@@ -1,6 +1,6 @@
 # TV Light
 
-A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.5.6** (versionCode 16), with the companion **Rede por cabo 0.5.0** (versionCode 6).
+A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.5.9** (versionCode 19), with the companion **Rede por cabo 0.5.0** (versionCode 6).
 
 TV Light provides favorites, app ordering, hidden apps, remote-control navigation, an accessibility-based Home redirect and, beside the clock, the weather, a sleep timer, the remote's battery level and the current connection (cable, Wi-Fi signal or no internet). The sleep timer (15 to 120 minutes, set on the home screen or with the remote's live-TV button) warns 5 minutes and 1 minute before it puts the Fire TV to sleep; the TV set turns off too when HDMI-CEC allows it. Weather location comes from the public IP address (see SECURITY.md). It does not replace Fire OS or install root.
 
@@ -66,7 +66,7 @@ Updates preserve data when accepted by Android. Uninstalling does not undo exter
 
 ## Validation
 
-0.5.6 / Rede por cabo 0.5.0: 109 JVM tests (app) and 152 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the live-TV button (with the Amazon guide disabled) opened the sleep-timer pop-up over a playing video without pausing it, the sleep timer turned the TV off through the Alexa routine, and apps without a TV banner (and Settings) show large artwork across the whole tile.
+0.5.9 / Rede por cabo 0.5.0: 109 JVM tests (app) and 152 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the live-TV button (with the Amazon guide disabled) opened the sleep-timer pop-up over a playing video without pausing it, the sleep timer turned the TV off through the Alexa routine, and apps without a TV banner (and Settings) show large artwork across the whole tile.
 
 Earlier: 0.4.0 / Rede por cabo 0.4.0: 68 JVM tests (app) and 148 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the home showed the remote's battery and the cable connection, and the speed test over the cable measured 122 Mbps down, 104 Mbps up and 75 ms latency. The Wi-Fi, no-internet and low-battery displays are covered by JVM tests only.
 

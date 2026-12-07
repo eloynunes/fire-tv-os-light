@@ -23,6 +23,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.firetvoslight.launcher.core.IconBackdrop
 
+/** Parte da altura do cartão ocupada pelo ícone de app sem banner (o carregador gera o bitmap nesse tamanho). */
+internal const val TILE_ICON_SHARE = 0.86f
+
 /** Cartão 16:9 com legenda que aparece no foco (estilo "TV shelf"). */
 class TileView(
     ctx: Context,
@@ -98,7 +101,7 @@ class TileView(
             // App sem banner de TV: ícone grande sobre a cor da borda dele, parecendo uma arte do cartão todo;
             // o nome aparece embaixo no foco, como nos banners.
             cardBg.setColor(bmp?.let { edgeColor(it) } ?: defaultColor)
-            val s = (cardH * ICON_SHARE).toInt()
+            val s = (cardH * TILE_ICON_SHARE).toInt()
             image.scaleType = ImageView.ScaleType.FIT_CENTER
             lp.width = s; lp.height = s
         }
@@ -162,7 +165,6 @@ class TileView(
         const val WRAP = LayoutParams.WRAP_CONTENT
         const val RADIUS = 10f
         const val FOCUS_SCALE = 1.1f
-        const val ICON_SHARE = 0.86f
         const val ANIM_MS = 130L
         val ACCENT = Color.rgb(0x4D, 0xA3, 0xFF)
         val PALETTE = intArrayOf(

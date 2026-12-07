@@ -130,13 +130,15 @@ class IconLoader(
 
     private val exec: ExecutorService = Executors.newSingleThreadExecutor()
     private val cache = HashMap<String, Icon>()
-    private val iconSize = (bannerH * 0.48f).toInt()
+    private val iconSize = (bannerH * TILE_ICON_SHARE).toInt()
     private var generation = 0
     // mtime do APK por pacote (evita stat a cada bind); invalidado na mudança de pacote.
     private val apkTimes = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     init {
         dir.mkdirs()
+        // Ícones e banners gravados por versões antigas (pequenos ou serrilhados): são refeitos.
+        exec.execute { dir.listFiles()?.filter { it.name.endsWith("_i.webp") || it.name.endsWith("_b.webp") }?.forEach { it.delete() } }
     }
 
     /** [info] nulo = só tenta o disco (abertura a partir da lista em cache). */
@@ -203,7 +205,7 @@ class IconLoader(
         }
         if (info == null) return null
         val banner = loadBanner(info)
-        val icon = if (banner != null) Icon(banner, true) else Icon(render(info.loadIcon(pm), iconSize, iconSize, Bitmap.Config.ARGB_8888, false), false)
+        val icon = if (banner != null) Icon(banner, true) else Icon(render(sharpIcon(info), iconSize, iconSize, Bitmap.Config.ARGB_8888, false), false)
         file(key, !icon.isBanner).delete()
         FileOutputStream(file(key, icon.isBanner)).use {
             @Suppress("DEPRECATION")
@@ -212,20 +214,28 @@ class IconLoader(
         return icon
     }
 
+    /** Ícone na maior densidade que o app oferece: ampliado para o cartão, o da densidade da TV fica borrado. */
+    private fun sharpIcon(info: ActivityInfo): Drawable {
+        val id = info.iconResource
+        if (id != 0) try {
+            @Suppress("DEPRECATION")
+            pm.getResourcesForApplication(info.applicationInfo)
+                .getDrawableForDensity(id, android.util.DisplayMetrics.DENSITY_XXXHIGH)?.let { return it }
+        } catch (_: Exception) {
+        }
+        return info.loadIcon(pm)
+    }
+
     private fun loadBanner(info: ActivityInfo): Bitmap? {
         val id = if (info.banner != 0) info.banner else info.applicationInfo.banner
         if (id == 0) return null
         val appRes = pm.getResourcesForApplication(info.applicationInfo)
-        // Bitmap: decodifica já subamostrado para não alocar o banner em resolução total.
+        // Bitmap: decodifica inteiro e reduz em etapas (subamostrar no decode pula pixels e serrilha a arte).
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeResource(appRes, id, bounds)
         if (bounds.outWidth > 0) {
-            var sample = 1
-            while (bounds.outWidth / (sample * 2) >= bannerW && bounds.outHeight / (sample * 2) >= bannerH) sample *= 2
-            val src = BitmapFactory.decodeResource(appRes, id, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
-            val out = render(BitmapDrawable(res, src), bannerW, bannerH, Bitmap.Config.RGB_565, true)
-            src.recycle()
-            return out
+            val src = BitmapFactory.decodeResource(appRes, id) ?: return null
+            return smoothScale(src, bannerW, bannerH, Bitmap.Config.RGB_565).also { if (it !== src) src.recycle() }
         }
         // Vetor/XML: desenha direto no tamanho final.
         val d = info.loadBanner(pm) ?: return null
@@ -246,7 +256,32 @@ class IconLoader(
         return bmp
     }
 
-    private fun file(key: String, banner: Boolean) = File(dir, fileId(key) + if (banner) "_b.webp" else "_i.webp")
+    private fun file(key: String, banner: Boolean) = File(dir, fileId(key) + if (banner) "_b2.webp" else "_i2.webp")
 
     private fun fileId(key: String) = key.replace('/', '#')
+}
+
+/**
+ * Reduz [src] para preencher [w]x[h] (cortando o excesso, centralizado) com boa qualidade: divide pela metade
+ * enquanto couber, depois faz o último passo filtrado. Reduzir de uma vez (ex.: 1280 -> 300 px) pula pixels e
+ * deixa linhas finas serrilhadas. Pode devolver o próprio [src] se ele já tiver o tamanho certo.
+ */
+internal fun smoothScale(src: Bitmap, w: Int, h: Int, cfg: Bitmap.Config = Bitmap.Config.ARGB_8888): Bitmap {
+    val s = maxOf(w.toFloat() / src.width, h.toFloat() / src.height)
+    val needW = Math.ceil((src.width * s).toDouble()).toInt().coerceAtLeast(w)
+    val needH = Math.ceil((src.height * s).toDouble()).toInt().coerceAtLeast(h)
+    var cur = src
+    while (cur.width / 2 >= needW && cur.height / 2 >= needH) {
+        val next = Bitmap.createScaledBitmap(cur, cur.width / 2, cur.height / 2, true)
+        if (cur !== src) cur.recycle()
+        cur = next
+    }
+    if (cur.width == w && cur.height == h && cur.config == cfg) return cur
+    val out = Bitmap.createBitmap(w, h, cfg)
+    val k = maxOf(w.toFloat() / cur.width, h.toFloat() / cur.height)
+    val dw = cur.width * k; val dh = cur.height * k
+    val dst = android.graphics.RectF((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2)
+    Canvas(out).drawBitmap(cur, null, dst, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG))
+    if (cur !== src) cur.recycle()
+    return out
 }
