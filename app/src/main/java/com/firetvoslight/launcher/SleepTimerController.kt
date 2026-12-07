@@ -24,7 +24,8 @@ object SleepTimerController {
     private const val KEY_HANDLED = "handled"
     private const val REQ = 41
     private const val ALEXA_SETTLE_MS = 6_000L
-    private const val WAKE_MS = 90_000L
+    private const val SECOND_CALL_MS = 10_000L
+    private const val WAKE_MS = 150_000L
 
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     fun addListener(l: () -> Unit) { listeners += l }
@@ -105,8 +106,16 @@ object SleepTimerController {
                 }
                 Thread {
                     TimerLog.add(app, "fim do timer (Fire ${if (awake) "acordado" else "dormindo"}): chamando a Alexa, configurado=${TvPowerOff.configured(app)}")
-                    val viaAlexa = TvPowerOff.trigger(app)
+                    var viaAlexa = TvPowerOff.trigger(app)
                     TimerLog.add(app, "Alexa ${if (viaAlexa) "aceitou" else "falhou"}")
+                    // O serviço da Amazon que fala com a TV pode estar acordando no 1º pedido e perder o comando.
+                    // Repete uma vez: "desligar" de novo não liga nada. Não repete se marcaram outro timer.
+                    Thread.sleep(SECOND_CALL_MS)
+                    if (endAt(app) == null) {
+                        val again = TvPowerOff.trigger(app)
+                        TimerLog.add(app, "Alexa, 2º pedido ${if (again) "aceito" else "falhou"}")
+                        viaAlexa = viaAlexa || again
+                    }
                     // O "desligar TV" da Alexa abre a home da Amazon ~1 s depois (e pode acordar o Fire). O Fire
                     // espera para o TV Light voltar à frente e então dorme; a TV já está apagada, ninguém vê a troca.
                     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
