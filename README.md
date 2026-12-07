@@ -1,8 +1,8 @@
 # TV Light
 
-A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.3.3** (versionCode 8), with the companion **Rede por cabo 0.3.0** (versionCode 4).
+A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.4.0** (versionCode 9), with the companion **Rede por cabo 0.4.0** (versionCode 5).
 
-TV Light provides favorites, app ordering, hidden apps, remote-control navigation and an accessibility-based Home redirect. It does not replace Fire OS or install root.
+TV Light provides favorites, app ordering, hidden apps, remote-control navigation, an accessibility-based Home redirect and, under the clock, the remote's battery level and the current connection (cable, Wi-Fi signal or no internet). It does not replace Fire OS or install root.
 
 ## Support and limitations
 
@@ -38,7 +38,7 @@ The TV Light accessibility service confirms the system installer dialog only for
 
 ## Help solve the remaining problems
 
-**Still unresolved:** completely eliminating the Amazon Home flash and safely terminating idle Prime Video automatically. Neither is promised by version 0.2.0. See [open problems and acceptance criteria](docs/OPEN-PROBLEMS.md), [development history and results](docs/PROJECT-HISTORY.md), and [privacy guidance](docs/PRIVACY.md). Contributions should start with reproducible, sanitized evidence rather than root or system-component removal.
+**Still unresolved:** completely eliminating the Amazon Home flash and safely terminating idle Prime Video automatically. Neither is promised by the current version. See [open problems and acceptance criteria](docs/OPEN-PROBLEMS.md), [development history and results](docs/PROJECT-HISTORY.md), and [privacy guidance](docs/PRIVACY.md). Contributions should start with reproducible, sanitized evidence rather than root or system-component removal.
 
 ## Build
 
@@ -66,7 +66,9 @@ Updates preserve data when accepted by Android. Uninstalling does not undo exter
 
 ## Validation
 
-0.3.2 / Rede por cabo 0.2.1: 61 JVM tests (app) and 137 JVM tests (ethernet) pass; release lint has zero errors. On the reference device (Fire TV `sheldon`, RTL8153B adapter, gigabit link) these were checked:
+0.4.0 / Rede por cabo 0.4.0: 68 JVM tests (app) and 148 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the home showed the remote's battery and the cable connection, and the speed test over the cable measured 122 Mbps down, 104 Mbps up and 75 ms latency. The Wi-Fi, no-internet and low-battery displays are covered by JVM tests only.
+
+Earlier checks (0.3.2 / Rede por cabo 0.2.1, 61 and 137 JVM tests). On the reference device (Fire TV `sheldon`, RTL8153B adapter, gigabit link) these were checked:
 
 - adapter driven in vendor mode; link, DHCPv4, IPv6 SLAAC and DNS over the cable;
 - six spaced 50 MB downloads entirely over the cable, 114 to 152 Mbps (Wi-Fi alone: about 24 Mbps);

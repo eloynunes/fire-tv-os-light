@@ -1,11 +1,13 @@
-# Known issues — TV Light 0.2.0
+# Known issues — TV Light 0.4.0
 
 - Amazon Home can flash before accessibility redirection; native Home replacement is not implemented.
 - Compatibility is tested only on the sheldon/AFTSS firmware listed in the README. Amazon firmware changes may alter accessibility events or Settings components.
 - The Home allowlist recognizes known Amazon Home Activity names. Unrecognized windows are not force-redirected; firmware changes may require an update.
 - App launches are asynchronous. Cancelling a pending request cannot undo an Activity launch already accepted by Android.
 - No validated automatic Prime Video termination, playback-aware cleanup, privileged backend or root support.
-- Release lint retains 20 warnings (including newer Android API behavior, vector compatibility and Context/view patterns). Zero lint errors does not mean zero runtime bugs. Warnings were not suppressed to claim a clean audit.
+- Release lint retains 26 warnings in TV Light and 8 in Rede por cabo (including newer Android API behavior, vector compatibility and Context/view patterns). Zero lint errors does not mean zero runtime bugs. Warnings were not suppressed to claim a clean audit.
+- Remote battery: Fire OS reports the level only while the remote is connected; when it sleeps the home keeps showing the last level read, so the number can lag behind. The level comes from a hidden Android 9 Bluetooth method; if a firmware update removes it, the battery icon disappears.
+- The home's Wi-Fi, no-internet and low-battery displays were checked by JVM tests only, not on the device.
 - Short device checks do not validate all streaming services, DRM, physical remote timing, long-term memory behavior or every lifecycle sequence.
 - APK rollback can be rejected by Android's downgrade/signature rules; backup APKs alone do not preserve private data.
 - UI strings and historical developer notes are currently Portuguese. The public overview and security policy are English; full UI localization is not yet implemented.
