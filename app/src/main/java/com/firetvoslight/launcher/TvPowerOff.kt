@@ -39,7 +39,7 @@ object TvPowerOff {
         val p = prefs(ctx)
         val url = TvOffConfig.triggerUrl(TvOffConfig.Config(p.getString("token", "")!!, p.getString("device", "")!!))
         for (attempt in 1..ATTEMPTS) {
-            val code = request(url)
+            val code = request(ctx.applicationContext, url)
             if (code == 200) return true
             if (!TvOffConfig.shouldRetry(code) || attempt == ATTEMPTS) break
             Thread.sleep(RETRY_DELAY_MS)
@@ -47,7 +47,7 @@ object TvPowerOff {
         return false
     }
 
-    private fun request(url: String): Int? {
+    private fun request(ctxApp: Context, url: String): Int? {
         var c: HttpURLConnection? = null
         return try {
             c = URL(url).openConnection() as HttpURLConnection
@@ -59,11 +59,13 @@ object TvPowerOff {
                 c.connect()
             } catch (e: Exception) {
                 Log.i(TAG, "desligar TV: sem conexão (${e.javaClass.simpleName})")
+                TimerLog.add(ctxApp, "Voice Monkey: sem conexão (${e.javaClass.simpleName})")
                 return TvOffConfig.CONNECT_FAILED
             }
-            c.responseCode.also { Log.i(TAG, "desligar TV: resposta $it") }
+            c.responseCode.also { Log.i(TAG, "desligar TV: resposta $it"); TimerLog.add(ctxApp, "Voice Monkey: resposta $it") }
         } catch (e: Exception) {
             Log.i(TAG, "desligar TV: falhou (${e.javaClass.simpleName})")
+            TimerLog.add(ctxApp, "Voice Monkey: sem resposta (${e.javaClass.simpleName})")
             null
         } finally {
             c?.disconnect()

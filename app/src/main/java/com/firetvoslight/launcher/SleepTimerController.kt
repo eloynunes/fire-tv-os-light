@@ -24,6 +24,7 @@ object SleepTimerController {
     private const val KEY_HANDLED = "handled"
     private const val REQ = 41
     private const val ALEXA_SETTLE_MS = 6_000L
+    private const val WAKE_MS = 90_000L
 
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     fun addListener(l: () -> Unit) { listeners += l }
@@ -55,6 +56,7 @@ object SleepTimerController {
         sp(ctx).edit().clear().apply()
         alarms(ctx).cancel(pending(ctx))
         Log.i(TAG, "timer cancelado")
+        TimerLog.add(ctx, "timer cancelado")
         changed()
     }
 
@@ -68,6 +70,7 @@ object SleepTimerController {
         sp(ctx).edit().putLong(KEY_END, endAt).putInt(KEY_OPTION, option).remove(KEY_HANDLED).apply()
         schedule(ctx, endAt, null)
         Log.i(TAG, "timer: $option min")
+        TimerLog.add(ctx, "timer: $option min")
         changed()
     }
 
@@ -83,26 +86,40 @@ object SleepTimerController {
         val end = endAt(ctx) ?: return
         val now = System.currentTimeMillis()
         val stage = SleepTimer.stage(end, now) ?: run { schedule(ctx, end, handled(ctx)); return }
-        // A TV já está dormindo (desligada pelo controle): nada a fazer.
-        if (!(ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive) { cancel(ctx); return }
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+        // Fire dormindo NÃO quer dizer TV desligada (o sono do Fire não manda a TV desligar): os avisos ficam
+        // para quando ele estiver acordado, mas o desligar da TV acontece sempre.
+        val awake = pm.isInteractive
         if (stage == handled(ctx)) { schedule(ctx, end, stage); return }
         sp(ctx).edit().putString(KEY_HANDLED, stage.name).apply()
         when (stage) {
-            SleepTimer.Stage.WARN_EARLY -> HomeRedirectService.timerNotice(ctx.getString(R.string.timer_warn_early))
-            SleepTimer.Stage.WARN_LAST -> HomeRedirectService.timerPrompt()
+            SleepTimer.Stage.WARN_EARLY -> if (awake) HomeRedirectService.timerNotice(ctx.getString(R.string.timer_warn_early))
+            SleepTimer.Stage.WARN_LAST -> if (awake) HomeRedirectService.timerPrompt()
             SleepTimer.Stage.OFF -> {
                 cancel(ctx)
-                // Primeiro a TV (pela Alexa, precisa de rede), depois o Fire dorme.
+                // Primeiro a TV (pela Alexa, precisa de rede), depois o Fire dorme. O alarme só acorda o
+                // processador por instantes: segura o aparelho acordado enquanto a Alexa é chamada.
                 val app = ctx.applicationContext
+                val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tvlight:timer-off").apply {
+                    setReferenceCounted(false); acquire(WAKE_MS)
+                }
                 Thread {
+                    TimerLog.add(app, "fim do timer (Fire ${if (awake) "acordado" else "dormindo"}): chamando a Alexa, configurado=${TvPowerOff.configured(app)}")
                     val viaAlexa = TvPowerOff.trigger(app)
-                    // O "desligar TV" da Alexa abre a home da Amazon ~1 s depois. O Fire espera acordado para o
-                    // TV Light voltar à frente antes de dormir; a TV já está apagada, ninguém vê a troca.
+                    TimerLog.add(app, "Alexa ${if (viaAlexa) "aceitou" else "falhou"}")
+                    // O "desligar TV" da Alexa abre a home da Amazon ~1 s depois (e pode acordar o Fire). O Fire
+                    // espera para o TV Light voltar à frente e então dorme; a TV já está apagada, ninguém vê a troca.
                     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                        // Marcou outro timer enquanto a Alexa era chamada: o Fire continua ligado.
-                        if (endAt(app) != null) { Log.i(TAG, "desligar: timer novo, Fire segue ligado"); return@postDelayed }
-                        val ok = HomeRedirectService.sleepNow()
-                        Log.i(TAG, "desligar: ${if (ok) "pedido" else "serviço inativo"}")
+                        try {
+                            // Marcou outro timer enquanto a Alexa era chamada: o Fire continua ligado.
+                            if (endAt(app) != null) { TimerLog.add(app, "timer novo: Fire segue ligado"); return@postDelayed }
+                            if (!pm.isInteractive) { TimerLog.add(app, "Fire já dormindo"); return@postDelayed }
+                            val ok = HomeRedirectService.sleepNow()
+                            Log.i(TAG, "desligar: ${if (ok) "pedido" else "serviço inativo"}")
+                            TimerLog.add(app, "Fire dormir: ${if (ok) "pedido" else "serviço inativo"}")
+                        } finally {
+                            if (lock.isHeld) lock.release()
+                        }
                     }, if (viaAlexa) ALEXA_SETTLE_MS else 0L)
                 }.start()
                 return

@@ -176,6 +176,13 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         val now = SystemClock.uptimeMillis()
         // O guia manda vários eventos enquanto abre; um aperto só, e nada com a escolha já na tela.
         if (livePicker || timer?.cardShown == true || now - liveDoneAt < LIVE_COOLDOWN_MS) return
+        if (!liveGuideEnabled()) {
+            // Guia da Amazon desativado: o aperto não abre nada e o vídeo segue intacto. Só o cartão, na hora.
+            Log.i(TAG, "botão TV ao vivo: timer (guia desativado)")
+            liveDoneAt = now
+            timer?.picker(cover = false)
+            return
+        }
         // Quem estava na tela antes do guia: a janela de app visível agora (o guia ainda não abriu) ou o último app.
         livePrevPkg = (appWindowPkg()?.takeIf { it != LIVE_TV && isLaunchable(it) } ?: lastAppPkg)?.takeIf { it != LIVE_TV }
         Log.i(TAG, "botão TV ao vivo: timer (antes: ${livePrevPkg ?: "?"})")
@@ -227,6 +234,15 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
             }
         }
     }
+
+    /** O app do guia da Amazon está ativo (com ele desativado, o botão não abre nada). */
+    private fun liveGuideEnabled(): Boolean = runCatching {
+        when (packageManager.getApplicationEnabledSetting(LIVE_TV)) {
+            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> false
+            else -> true
+        }
+    }.getOrDefault(true)
 
     /** Reabre o app de antes (a tarefa dele volta inteira, como ao abrir pelo TV Light). */
     private fun reopenPrevious() {
