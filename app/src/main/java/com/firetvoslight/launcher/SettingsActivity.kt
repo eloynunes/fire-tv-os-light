@@ -273,9 +273,6 @@ class SettingsActivity : Activity() {
         add(list, toggle(getString(R.string.set_aggressive), getString(R.string.set_aggressive_sub), repo.store.aggressiveFree) {
             repo.store.aggressiveFree = it
         })
-        // Disponibilidade da integração nesta versão; não consulta su no aparelho.
-        val rootRow = row(getString(R.string.set_root), value = getString(R.string.set_root_off), subtitle = getString(R.string.set_root_sub)) { }
-        add(list, rootRow)
     }
 
     private fun appsPanel() = Panel(getString(R.string.set_apps)) { list ->

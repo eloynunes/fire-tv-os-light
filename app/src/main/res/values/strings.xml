@@ -42,9 +42,6 @@
     <string name="set_autofree_sub">Solicita limpeza sem root; não garante encerramento do Prime</string>
     <string name="set_aggressive">Modo agressivo</string>
     <string name="set_aggressive_sub">Encerra todos em 2º plano (menos música)</string>
-    <string name="set_root">Integração privilegiada</string>
-    <string name="set_root_sub">Home por acessibilidade; encerramento do Prime ainda não validado</string>
-    <string name="set_root_off">Indisponível nesta versão</string>
     <string name="set_unhide">Restaurar apps ocultos</string>
     <string name="set_reset_order">Redefinir ordem dos apps</string>
     <string name="set_cable">Rede por cabo</string>
@@ -67,4 +64,5 @@
     <string name="st_wifi">Wi‑Fi</string>
     <string name="cd_wifi">Internet pelo Wi‑Fi, sinal %1$d de 3</string>
     <string name="st_offline">Sem internet</string>
+    <string name="dream_label">TV Light: fotos e relógio</string>
 </resources>

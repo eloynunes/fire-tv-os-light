@@ -97,6 +97,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- Descanso de tela: fotos de fundo, hora e tempo. Escolhido por ADB (settings secure screensaver_components). -->
+        <service
+            android:name=".TvLightDream"
+            android:exported="true"
+            android:label="@string/dream_label"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".HomeRedirectService"
             android:exported="true"
