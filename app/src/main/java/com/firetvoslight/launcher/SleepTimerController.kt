@@ -99,6 +99,8 @@ object SleepTimerController {
                     // O "desligar TV" da Alexa abre a home da Amazon ~1 s depois. O Fire espera acordado para o
                     // TV Light voltar à frente antes de dormir; a TV já está apagada, ninguém vê a troca.
                     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        // Marcou outro timer enquanto a Alexa era chamada: o Fire continua ligado.
+                        if (endAt(app) != null) { Log.i(TAG, "desligar: timer novo, Fire segue ligado"); return@postDelayed }
                         val ok = HomeRedirectService.sleepNow()
                         Log.i(TAG, "desligar: ${if (ok) "pedido" else "serviço inativo"}")
                     }, if (viaAlexa) ALEXA_SETTLE_MS else 0L)

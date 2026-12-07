@@ -98,8 +98,10 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString()
-        if (pkg == LIVE_TV && LauncherRepo.store.liveButtonTimer) {
+        if (pkg == LIVE_TV && LauncherRepo.store.liveButtonTimer && logWatcher?.active != true) {
             // Sem o registro do sistema, este evento é o primeiro sinal do botão (chega ~2 s depois do aperto).
+            // Com o registro ativo, só o aperto do botão (linha do sistema) abre o timer; o guia aberto
+            // por outro caminho (home da Amazon, app) fica.
             onLiveButton()
             return
         }

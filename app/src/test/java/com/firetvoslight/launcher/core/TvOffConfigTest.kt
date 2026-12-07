@@ -32,9 +32,11 @@ class TvOffConfigTest {
         assertEquals("https://api-v3.voicemonkey.io/trigger?token=a+b%26c&device=tv%2F1", url)
     }
 
-    @Test fun retriesOnlyNetworkAndServerErrors() {
-        assertTrue(TvOffConfig.shouldRetry(null))
+    @Test fun retriesOnlyWhenRequestDidNotGoOutOrServerFailed() {
+        assertTrue(TvOffConfig.shouldRetry(TvOffConfig.CONNECT_FAILED))
         assertTrue(TvOffConfig.shouldRetry(503))
+        // Conectou e não veio resposta: pode ter rodado; repetir dispararia a rotina duas vezes.
+        assertFalse(TvOffConfig.shouldRetry(null))
         assertFalse(TvOffConfig.shouldRetry(200))
         assertFalse(TvOffConfig.shouldRetry(401))
     }

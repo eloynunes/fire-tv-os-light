@@ -17,6 +17,9 @@ class SystemLogWatcher(private val ctx: Context, private val onStart: (SystemSta
     @Volatile private var proc: Process? = null
     @Volatile private var running = false
 
+    /** Lendo o registro (com a permissão e sem ter desistido). */
+    val active: Boolean get() = running && proc != null
+
     val available: Boolean
         get() = ctx.checkPermission(android.Manifest.permission.READ_LOGS, android.os.Process.myPid(), android.os.Process.myUid()) == PackageManager.PERMISSION_GRANTED
 
@@ -27,13 +30,16 @@ class SystemLogWatcher(private val ctx: Context, private val onStart: (SystemSta
             var failures = 0
             while (running && failures < 5) {
                 try {
-                    // -T 1: só o que acontecer daqui para frente. Filtro no próprio logcat: só ActivityManager.
-                    val p = ProcessBuilder("logcat", "-b", "system", "-v", "brief", "-T", "1", "ActivityManager:I", "*:S")
+                    // -T <agora>: só o que acontecer daqui para frente ("-T 1" repetia a última linha antiga).
+                    // Filtro no próprio logcat: só ActivityManager.
+                    val since = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(java.util.Date())
+                    val p = ProcessBuilder("logcat", "-b", "system", "-v", "brief", "-T", since, "ActivityManager:I", "*:S")
                         .redirectErrorStream(true).start()
                     proc = p
                     p.inputStream.bufferedReader().useLines { lines ->
                         for (line in lines) {
                             if (!running) break
+                            failures = 0 // está lendo: só falhas seguidas contam
                             SystemStart.parse(line)?.let { k -> main.post { onStart(k) } }
                         }
                     }
@@ -42,6 +48,8 @@ class SystemLogWatcher(private val ctx: Context, private val onStart: (SystemSta
                 }
                 if (running) { failures++; Thread.sleep(1000) }
             }
+            running = false
+            proc = null
         }, "tvlight-logcat").apply { isDaemon = true; start() }
         Log.i(TAG, "registro do sistema: acompanhando")
     }

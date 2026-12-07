@@ -22,8 +22,14 @@ object TvOffConfig {
     fun triggerUrl(c: Config): String =
         "$TRIGGER_URL?token=${enc(c.token)}&device=${enc(c.device)}"
 
-    /** Repetir só falha de rede (sem resposta) ou erro do servidor; 4xx é configuração errada. */
-    fun shouldRetry(code: Int?): Boolean = code == null || code >= 500
+    /** Nem conectou (sem rede, DNS): o pedido não saiu. */
+    const val CONNECT_FAILED = -1
+
+    /**
+     * Repetir só quando o pedido não saiu ([CONNECT_FAILED]) ou o servidor deu erro. Sem resposta depois de
+     * conectar (null) não repete: o gatilho pode já ter rodado e a rotina rodaria duas vezes. 4xx é configuração errada.
+     */
+    fun shouldRetry(code: Int?): Boolean = code == CONNECT_FAILED || (code != null && code >= 500)
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 }

@@ -32,7 +32,7 @@ object TvPowerOff {
 
     /**
      * Aciona o gatilho. BLOQUEANTE: chamar fora da thread principal. true = Voice Monkey aceitou.
-     * Sem resposta (Wi‑Fi voltando) ou erro do servidor: tenta de novo, até [ATTEMPTS] vezes.
+     * Sem conexão (Wi‑Fi voltando) ou erro do servidor: tenta de novo, até [ATTEMPTS] vezes.
      */
     fun trigger(ctx: Context): Boolean {
         if (!configured(ctx)) return false
@@ -55,6 +55,12 @@ object TvPowerOff {
             c.readTimeout = TIMEOUT_MS
             c.instanceFollowRedirects = false
             c.setRequestProperty("User-Agent", "TVLight")
+            try {
+                c.connect()
+            } catch (e: Exception) {
+                Log.i(TAG, "desligar TV: sem conexão (${e.javaClass.simpleName})")
+                return TvOffConfig.CONNECT_FAILED
+            }
             c.responseCode.also { Log.i(TAG, "desligar TV: resposta $it") }
         } catch (e: Exception) {
             Log.i(TAG, "desligar TV: falhou (${e.javaClass.simpleName})")
