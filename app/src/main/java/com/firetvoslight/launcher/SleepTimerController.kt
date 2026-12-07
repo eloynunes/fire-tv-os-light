@@ -86,8 +86,15 @@ object SleepTimerController {
             SleepTimer.Stage.WARN_LAST -> HomeRedirectService.timerPrompt()
             SleepTimer.Stage.OFF -> {
                 cancel(ctx)
-                val ok = HomeRedirectService.sleepNow()
-                Log.i(TAG, "desligar: ${if (ok) "pedido" else "serviço inativo"}")
+                // Primeiro a TV (pela Alexa, precisa de rede), depois o Fire dorme.
+                val app = ctx.applicationContext
+                Thread {
+                    TvPowerOff.trigger(app)
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        val ok = HomeRedirectService.sleepNow()
+                        Log.i(TAG, "desligar: ${if (ok) "pedido" else "serviço inativo"}")
+                    }
+                }.start()
                 return
             }
         }
