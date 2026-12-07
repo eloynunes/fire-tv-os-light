@@ -23,6 +23,7 @@ object SleepTimerController {
     private const val KEY_OPTION = "option"
     private const val KEY_HANDLED = "handled"
     private const val REQ = 41
+    private const val ALEXA_SETTLE_MS = 6_000L
 
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     fun addListener(l: () -> Unit) { listeners += l }
@@ -94,11 +95,13 @@ object SleepTimerController {
                 // Primeiro a TV (pela Alexa, precisa de rede), depois o Fire dorme.
                 val app = ctx.applicationContext
                 Thread {
-                    TvPowerOff.trigger(app)
-                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    val viaAlexa = TvPowerOff.trigger(app)
+                    // O "desligar TV" da Alexa abre a home da Amazon ~1 s depois. O Fire espera acordado para o
+                    // TV Light voltar à frente antes de dormir; a TV já está apagada, ninguém vê a troca.
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                         val ok = HomeRedirectService.sleepNow()
                         Log.i(TAG, "desligar: ${if (ok) "pedido" else "serviço inativo"}")
-                    }
+                    }, if (viaAlexa) ALEXA_SETTLE_MS else 0L)
                 }.start()
                 return
             }
