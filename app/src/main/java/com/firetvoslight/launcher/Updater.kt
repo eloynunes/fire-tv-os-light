@@ -243,6 +243,8 @@ object Updater {
         if (marker(ctx) != null) return // uma instalação por vez
         val p = pending(ctx).firstOrNull() ?: return
         if (!force && !idle(ctx)) return
+        // Timer correndo: instalar mataria o app na hora de chamar a Alexa e a TV ficaria ligada. Fica para depois.
+        if (!force && SleepTimerController.endAt(ctx) != null) return
         val f = file(ctx, p.pkg)
         if (verify(ctx, f, p)) commit(ctx, f, p)
     }
@@ -312,9 +314,10 @@ class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         when (i.action) {
             Updater.ACTION_RESULT -> Updater.onInstallResult(c, i)
-            Intent.ACTION_BOOT_COMPLETED -> Updater.schedule(c)
+            Intent.ACTION_BOOT_COMPLETED -> { Updater.schedule(c); SleepTimerController.cancel(c) } // timer não sobrevive ao reinício
             Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 Updater.schedule(c)
+                SleepTimerController.restore(c) // a atualização apaga os alarmes do app
                 // Só traz o TV Light de volta se alguém está assistindo; com a tela apagada, não acende nada.
                 if ((c.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive) {
                     c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

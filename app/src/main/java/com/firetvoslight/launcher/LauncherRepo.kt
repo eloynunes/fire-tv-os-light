@@ -29,11 +29,15 @@ object LauncherRepo {
     }
 
     private const val TAG = "TVLight"
+    private const val RELOAD_MAX_AGE_MS = 5 * 60_000L
     private val main = Handler(Looper.getMainLooper())
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val listeners = ArrayList<Listener>()
     private var loading = false
     private var reloadPending = false
+    private var dirty = true // pacote mudou desde a última carga (ou ainda não houve carga)
+    private var lastLoadAt = 0L
+    private var staleChecked = false
     private lateinit var app: Context
     private lateinit var source: AppSource
 
@@ -55,6 +59,7 @@ object LauncherRepo {
             val pkg = i?.data?.schemeSpecificPart ?: return
             if (i.action == Intent.ACTION_PACKAGE_FULLY_REMOVED && state.forgetPackage(pkg)) store.save(state)
             icons?.invalidatePackage(pkg)
+            dirty = true
             reload()
         }
     }
@@ -96,6 +101,12 @@ object LauncherRepo {
         listeners.toList().forEach { it.onIconsCleared() }
     }
 
+    /** Ao voltar à tela: só consulta o sistema se um pacote mudou, na primeira vez ou após 5 min. */
+    fun reloadIfNeeded() {
+        val stale = SystemClock.uptimeMillis() - lastLoadAt > RELOAD_MAX_AGE_MS
+        if (dirty || stale || installed.isEmpty()) reload()
+    }
+
     fun reload() {
         if (loading) {
             reloadPending = true
@@ -113,6 +124,9 @@ object LauncherRepo {
             main.post {
                 loading = false
                 if (loaded != null) {
+                    lastLoadAt = SystemClock.uptimeMillis()
+                    // Se um pacote mudou durante a carga, reloadPending já pede outra.
+                    if (!reloadPending) dirty = false
                     Log.i(TAG, "apps=${loaded.entries.size} loadMs=${SystemClock.uptimeMillis() - t0}")
                     applyLoaded(loaded)
                 }
@@ -152,6 +166,10 @@ object LauncherRepo {
         }
         // changedSeed também força redesenho (favoritos/ocultos mudaram mesmo com a mesma lista de apps).
         listeners.toList().forEach { it.onRepo(changed || changedSeed) }
-        icons?.refreshStale(infos) { listeners.toList().forEach { l -> l.onRepo(false) } }
+        // Só confere APKs atualizados quando a lista mudou (o receiver já invalida o pacote alterado).
+        if (changed || changedSeed || !staleChecked) {
+            staleChecked = true
+            icons?.refreshStale(infos) { listeners.toList().forEach { l -> l.onRepo(false) } }
+        }
     }
 }

@@ -314,6 +314,9 @@ class SettingsActivity : Activity() {
             HomeRedirectService.bypass = true
             openSafely(Intent(Intent.ACTION_MAIN).setClassName(HomeRedirectService.AMAZON_HOME, "com.amazon.tv.launcher.ui.HomeActivity_vNext"))
         })
+        add(list, toggle(getString(R.string.set_live_timer), getString(R.string.set_live_timer_sub), repo.store.liveButtonTimer) {
+            repo.store.liveButtonTimer = it
+        })
     }
 
     private fun aboutPanel() = Panel(getString(R.string.set_about)) { list ->

@@ -82,6 +82,11 @@ class PrefsStore(ctx: Context) {
         get() = sp.getBoolean(AGGRESSIVE, false)
         set(v) = sp.edit().putBoolean(AGGRESSIVE, v).apply()
 
+    /** O botão de TV ao vivo do controle abre o timer para desligar (o dono nunca usa TV ao vivo). */
+    var liveButtonTimer: Boolean
+        get() = sp.getBoolean("live_button_timer", true)
+        set(v) = sp.edit().putBoolean("live_button_timer", v).apply()
+
     /** O usuário já ativou o TV Light como tela inicial alguma vez (sobrevive à reinstalação). */
     var homeLockDesired: Boolean
         get() = sp.getBoolean(HOME_DESIRED, false)
@@ -127,6 +132,8 @@ class IconLoader(
     private val cache = HashMap<String, Icon>()
     private val iconSize = (bannerH * 0.48f).toInt()
     private var generation = 0
+    // mtime do APK por pacote (evita stat a cada bind); invalidado na mudança de pacote.
+    private val apkTimes = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     init {
         dir.mkdirs()
@@ -160,6 +167,7 @@ class IconLoader(
         exec.execute {
             val stale = snapshot.filter { (key, info) ->
                 val apk = info.applicationInfo?.sourceDir?.let { File(it).lastModified() } ?: 0L
+                apkTimes[info.packageName] = apk
                 booleanArrayOf(true, false).any { b -> file(key, b).let { it.exists() && it.lastModified() < apk } }
             }.keys
             if (stale.isEmpty()) return@execute
@@ -170,6 +178,7 @@ class IconLoader(
 
     fun invalidatePackage(pkg: String) {
         cache.keys.removeAll { it.startsWith("$pkg/") }
+        apkTimes.remove(pkg)
         exec.execute { dir.listFiles()?.filter { it.name.startsWith(fileId("$pkg/")) }?.forEach { it.delete() } }
     }
 
@@ -181,7 +190,9 @@ class IconLoader(
     fun shutdown() = exec.shutdownNow()
 
     private fun load(key: String, info: ActivityInfo?): Icon? {
-        val apkTime = info?.applicationInfo?.sourceDir?.let { File(it).lastModified() } ?: 0L
+        val apkTime = info?.applicationInfo?.let { ai ->
+            apkTimes.getOrPut(ai.packageName) { ai.sourceDir?.let { File(it).lastModified() } ?: 0L }
+        } ?: 0L
         for (banner in booleanArrayOf(true, false)) {
             val f = file(key, banner)
             if (f.exists() && f.lastModified() >= apkTime) {

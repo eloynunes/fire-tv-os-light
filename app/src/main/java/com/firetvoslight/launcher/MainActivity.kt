@@ -21,6 +21,7 @@ import com.firetvoslight.launcher.core.AppEntry
 import com.firetvoslight.launcher.core.KeyAction
 import com.firetvoslight.launcher.core.KeyMap
 import com.firetvoslight.launcher.core.Section
+import com.firetvoslight.launcher.core.WhatsNew
 
 class MainActivity : Activity(), LauncherScreen.Host {
 
@@ -37,7 +38,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
     private val periodicSweep = object : Runnable {
         override fun run() {
             if (!resumed) return
-            if (repo.store.autoFree) memory.sweep(repo.store.aggressiveFree)
+            if (repo.store.autoFree) memory.sweepAsync(repo.store.aggressiveFree)
             main.postDelayed(this, SWEEP_INTERVAL_MS)
         }
     }
@@ -52,7 +53,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
     }
 
     private val initialSweep = Runnable {
-        if (resumed && repo.store.autoFree) memory.sweep(repo.store.aggressiveFree)
+        if (resumed && repo.store.autoFree) memory.sweepAsync(repo.store.aggressiveFree)
     }
 
     private val timeReceiver = object : BroadcastReceiver() {
@@ -60,17 +61,24 @@ class MainActivity : Activity(), LauncherScreen.Host {
     }
 
     private val statusListener: (StatusMonitor.State) -> Unit = { screen.showStatus(it) }
+    private val timerListener: () -> Unit = { main.post { screen.showTimer() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Puxa logo o tv-off.txt (token da Alexa) para o armazenamento privado e apaga o arquivo da pasta comum.
+        applicationContext.let { app -> Thread { TvPowerOff.configured(app) }.start() }
         repo.init(this)
         memory = MemoryManager(this)
         screen = LauncherScreen(this, this)
         setContentView(screen.root)
+        // O fundo da tela já é pintado pela raiz do launcher; sem isso o sistema pinta a janela por baixo (overdraw).
+        // O windowBackground do tema continua valendo para a janela de início.
+        window.setBackgroundDrawable(null)
         repo.addListener(screen)
         Updater.onLauncherStart(applicationContext)
         StatusMonitor.init(this)
         StatusMonitor.addListener(statusListener)
+        SleepTimerController.addListener(timerListener)
         // Desenha imediatamente a partir da lista em cache; o sistema é consultado em seguida.
         if (repo.installed.isNotEmpty()) render(repo.lastFocus)
     }
@@ -90,9 +98,14 @@ class MainActivity : Activity(), LauncherScreen.Host {
             screen.rebindIcons()
         }
         if (screen.isEmpty && repo.installed.isNotEmpty()) render(repo.lastFocus)
-        repo.reload()
+        repo.reloadIfNeeded()
         screen.showStatus(StatusMonitor.state)
         StatusMonitor.resume(this)
+        screen.showTimer()
+        if (!whatsNewChecked) {
+            whatsNewChecked = true
+            maybeShowWhatsNew()
+        }
         resumed = true
         Updater.foreground = true
         Updater.lastKeyAt = SystemClock.elapsedRealtime() // chegar aqui conta como atividade
@@ -119,6 +132,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
         main.removeCallbacksAndMessages(null)
         repo.removeListener(screen)
         StatusMonitor.removeListener(statusListener)
+        SleepTimerController.removeListener(timerListener)
         super.onDestroy()
     }
 
@@ -143,6 +157,22 @@ class MainActivity : Activity(), LauncherScreen.Host {
                 }
             }
         }
+    }
+
+    /** Depois de uma atualização, uma vez: o que mudou. */
+    private fun maybeShowWhatsNew() {
+        val prefs = getSharedPreferences("whats_new", MODE_PRIVATE)
+        val info = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull() ?: return
+        @Suppress("DEPRECATION") val current = info.versionCode
+        val seen = prefs.getInt("seen", 0).takeIf { it > 0 }
+        val show = WhatsNew.shouldShow(current, seen, info.lastUpdateTime > info.firstInstallTime)
+        prefs.edit().putInt("seen", current).apply()
+        if (!show) return
+        AlertDialog.Builder(this, DIALOG_THEME)
+            .setTitle(getString(R.string.whats_new_title, info.versionName))
+            .setMessage(R.string.whats_new_body)
+            .setPositiveButton(R.string.whats_new_ok, null)
+            .show()
     }
 
     // ---------- Host ----------
@@ -193,6 +223,15 @@ class MainActivity : Activity(), LauncherScreen.Host {
         startActivity(Intent(this, SettingsActivity::class.java))
     }
 
+    override fun network() {
+        // Sem o Rede por cabo instalado, as configurações de rede do Fire TV.
+        try {
+            startActivity(CableStatusReader.detailsIntent())
+        } catch (_: Throwable) {
+            openSafely(Intent(Settings.ACTION_WIFI_SETTINGS))
+        }
+    }
+
     private fun openSafely(i: Intent) {
         try {
             startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -213,6 +252,8 @@ class MainActivity : Activity(), LauncherScreen.Host {
     }
 
     private companion object {
+        /** Uma vez por processo: evita binder + escrita de prefs a cada retorno à home. */
+        var whatsNewChecked = false
         const val TAG = "TVLight"
         const val SWEEP_INTERVAL_MS = 20_000L
         const val UPDATE_TICK_MS = 60_000L

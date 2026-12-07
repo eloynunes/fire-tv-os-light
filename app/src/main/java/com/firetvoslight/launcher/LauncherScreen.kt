@@ -1,9 +1,12 @@
 package com.firetvoslight.launcher
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -23,6 +26,7 @@ import com.firetvoslight.launcher.core.Arranged
 import com.firetvoslight.launcher.core.KeyAction
 import com.firetvoslight.launcher.core.KeyMap
 import com.firetvoslight.launcher.core.Section
+import com.firetvoslight.launcher.core.SleepTimer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -37,6 +41,8 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         fun launch(e: AppEntry)
         fun options(section: Section, e: AppEntry)
         fun settings()
+        /** Ícone de rede da home: abre a tela Rede por cabo (velocidade e detalhes). */
+        fun network()
     }
 
     private val repo = LauncherRepo
@@ -51,6 +57,8 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
 
     private lateinit var clock: TextView
     private lateinit var date: TextView
+    private lateinit var weatherItem: StatusItem
+    private lateinit var timerItem: StatusItem
     private lateinit var batteryItem: StatusItem
     private lateinit var netItem: StatusItem
     private lateinit var favScroll: HorizontalScrollView
@@ -63,6 +71,8 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
     var arranged = Arranged(emptyList(), emptyList(), 0)
         private set
     private val tiles = HashMap<String, TileView>()
+    private val tileEntries = HashMap<String, AppEntry>()
+    private var reusable: Pair<HashMap<String, TileView>, HashMap<String, AppEntry>>? = null
     private var moving: Pair<Section, String>? = null
     val isMoving get() = moving != null
     val isEmpty get() = tiles.isEmpty()
@@ -74,10 +84,9 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
 
     private fun build(): View {
         val root = FrameLayout(ctx)
-        root.background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.rgb(0x1C, 0x1F, 0x29), Color.rgb(0x0B, 0x0B, 0x0F)),
-        )
+        // Fundo estilo Apple: brilho suave vindo do canto de cima à esquerda, escurecendo para baixo.
+        // Gradiente desenhado uma vez num bitmap pequeno e esticado (sem shader radial ao vivo a cada quadro).
+        root.background = BitmapDrawable(ctx.resources, background(dm.widthPixels, dm.heightPixels))
         val scroll = ScrollView(ctx).apply {
             isFillViewport = true
             clipChildren = false
@@ -88,26 +97,39 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
             orientation = LinearLayout.VERTICAL
             clipChildren = false
             clipToPadding = false
-            setPadding(pad, (28 * dp).toInt(), pad, (40 * dp).toInt())
+            setPadding(pad, (40 * dp).toInt(), pad, (40 * dp).toInt())
         }
 
-        val header = LinearLayout(ctx).apply { gravity = Gravity.BOTTOM }
-        val title = text(ctx.getString(R.string.app_name), 22f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 0.9f)
-        header.addView(title, LinearLayout.LayoutParams(0, WRAP, 1f))
-        val clockBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
-        clock = text("", 30f, Typeface.create("sans-serif-light", Typeface.NORMAL), 1f).apply { gravity = Gravity.END }
-        date = text("", 13f, Typeface.DEFAULT, 0.6f).apply { gravity = Gravity.END }
-        // Largura própria (não MATCH_PARENT): com a linha de status ao lado, a caixa mediria só ela e cortaria a data.
-        clockBox.addView(clock, LinearLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.END })
-        clockBox.addView(date, LinearLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.END })
-        // Ícones de status (como a barra de menus do Mac): bateria do controle e rede. Somem se não houver dado.
-        val statusRow = LinearLayout(ctx).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
-        batteryItem = StatusItem().also { statusRow.addView(it.view) }
-        netItem = StatusItem().also {
-            statusRow.addView(it.view, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = (16 * dp).toInt() })
+        // Topo estilo tela de bloqueio do iPhone: hora grande e fina à esquerda, data embaixo,
+        // status (clima, timer, bateria, rede) em pílulas de vidro no canto direito.
+        val header = LinearLayout(ctx).apply { gravity = Gravity.TOP }
+        val clockBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        // Hora em negrito, como a tela de bloqueio do iPhone.
+        clock = text("", 80f, Typeface.create("sans-serif", Typeface.BOLD), 1f).apply {
+            letterSpacing = -0.03f
+            includeFontPadding = false
         }
-        clockBox.addView(statusRow, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (8 * dp).toInt(); gravity = Gravity.END })
-        header.addView(clockBox)
+        date = text("", 19f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 0.66f)
+        clockBox.addView(clock, LinearLayout.LayoutParams(WRAP, WRAP))
+        clockBox.addView(date, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (8 * dp).toInt() })
+        header.addView(clockBox, LinearLayout.LayoutParams(0, WRAP, 1f))
+        // Timer e rede podem ser selecionados (seta para cima a partir dos favoritos). Somem se não houver dado.
+        // Duas linhas alinhadas à direita: clima e bateria em cima; embaixo os dois que se pode selecionar, rede e timer.
+        val statusBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END; clipChildren = false; clipToPadding = false }
+        val gapPx = (CHIP_GAP_DP * dp).toInt()
+        fun line(top: Boolean) = LinearLayout(ctx).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL; clipChildren = false; clipToPadding = false }.also {
+            statusBox.addView(it, LinearLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.END; if (!top) topMargin = gapPx })
+        }
+        val upper = line(top = true)
+        val lower = line(top = false)
+        fun chip(row: LinearLayout, onClick: (() -> Unit)?, first: Boolean = false) = StatusItem(onClick).also {
+            row.addView(it.view, LinearLayout.LayoutParams(WRAP, WRAP).apply { if (!first) marginStart = gapPx })
+        }
+        weatherItem = chip(upper, null, first = true)
+        batteryItem = chip(upper, null)
+        netItem = chip(lower, { host.network() }, first = true)
+        timerItem = chip(lower, { SleepTimerController.cycle(ctx); showTimer() })
+        header.addView(statusBox, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (10 * dp).toInt() })
         col.addView(header)
 
         col.addView(sectionLabel(R.string.favorites))
@@ -146,6 +168,21 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         return root
     }
 
+    private fun background(sw: Int, sh: Int): Bitmap = bgCache ?: run {
+        val w = BG_W
+        val h = (BG_W * sh.toFloat() / sw).toInt().coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val g = GradientDrawable().apply {
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            colors = intArrayOf(Color.rgb(0x2A, 0x31, 0x42), Color.rgb(0x12, 0x14, 0x1B), Color.rgb(0x08, 0x08, 0x0B))
+            setGradientCenter(0.15f, 0f)
+            gradientRadius = w * 1.1f
+            setBounds(0, 0, w, h)
+        }
+        g.draw(Canvas(bmp))
+        bmp.also { bgCache = it }
+    }
+
     private fun text(s: String, sp: Float, tf: Typeface, a: Float) = TextView(ctx).apply {
         text = s
         setTextColor(Color.WHITE)
@@ -163,9 +200,20 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         val now = Date()
         clock.text = clockFmt.format(now)
         date.text = dateFmt.format(now).replaceFirstChar { it.uppercase() }
+        showTimer()
+    }
+
+    /** Timer para desligar: "Timer" quando desligado, minutos restantes quando ligado. */
+    fun showTimer() {
+        val left = SleepTimerController.endAt(ctx)?.let { SleepTimer.minutesLeft(it, System.currentTimeMillis()) } ?: 0
+        if (left > 0) timerItem.show(R.drawable.ic_st_timer, ctx.getString(R.string.st_timer_on, left), ctx.getString(R.string.cd_timer_on, left), false)
+        else timerItem.show(R.drawable.ic_st_timer, ctx.getString(R.string.st_timer_off), ctx.getString(R.string.cd_timer_off), false)
     }
 
     fun showStatus(st: StatusMonitor.State) {
+        val w = st.weather
+        if (w == null) weatherItem.hide()
+        else weatherItem.show(WeatherIcons.iconRes(w), ctx.getString(R.string.st_weather, w.tempC), ctx.getString(R.string.cd_weather, w.tempC), false)
         val b = st.battery
         if (b == null) batteryItem.hide() else batteryItem.show(
             R.drawable.ic_st_remote,
@@ -183,30 +231,67 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         }
     }
 
-    /** Um ícone com texto ao lado; cinza discreto, âmbar quando pede atenção. */
-    private inner class StatusItem {
+    /** Pílula de vidro com ícone e texto; âmbar quando pede atenção. Focada: branca com texto preto, um pouco maior. */
+    private inner class StatusItem(private val onClick: (() -> Unit)?) {
         private val icon = ImageView(ctx)
-        private val label = text("", 14f, Typeface.DEFAULT, 1f)
+        private val label = text("", 17f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 1f)
+        private var color = CHIP_TEXT
+        private val drawables = HashMap<Int, android.graphics.drawable.Drawable>()
+        private var curRes = 0
+        private var curText: String? = null
+        private var curDesc: String? = null
+        private val bg = GradientDrawable().apply {
+            cornerRadius = 100 * dp
+            setColor(CHIP_BG)
+            setStroke(maxOf(1, dp.toInt()), CHIP_EDGE)
+        }
         val view = LinearLayout(ctx).apply {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            val size = (19 * dp).toInt()
-            addView(icon, LinearLayout.LayoutParams(size, size).apply { marginEnd = (5 * dp).toInt() })
+            val size = (22 * dp).toInt()
+            addView(icon, LinearLayout.LayoutParams(size, size).apply { marginEnd = (8 * dp).toInt() })
             addView(label)
+            setPadding((16 * dp).toInt(), (10 * dp).toInt(), (19 * dp).toInt(), (10 * dp).toInt())
+            background = bg
+            if (onClick != null) {
+                isFocusable = true
+                setOnClickListener { onClick.invoke() }
+                setOnFocusChangeListener { v, has ->
+                    bg.setColor(if (has) Color.WHITE else CHIP_BG)
+                    v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(120).start()
+                    paint()
+                }
+            }
         }
 
         fun show(iconRes: Int, s: String, description: String, warn: Boolean) {
-            val color = if (warn) WARN else MUTED
-            @Suppress("DEPRECATION")
-            icon.setImageDrawable(ctx.resources.getDrawable(iconRes))
-            icon.setColorFilter(color, PorterDuff.Mode.SRC_IN) // SRC_IN respeita a transparência da cor
-            label.text = s
-            label.setTextColor(color)
-            view.contentDescription = description
+            val c = if (warn) WARN else CHIP_TEXT
+            if (iconRes == curRes && s == curText && description == curDesc && c == color && view.visibility == View.VISIBLE) return
+            color = c
+            if (iconRes != curRes) {
+                // Vetor inflado uma vez por recurso; o timer atualiza todo minuto.
+                @Suppress("DEPRECATION")
+                icon.setImageDrawable(drawables.getOrPut(iconRes) { ctx.resources.getDrawable(iconRes) })
+                curRes = iconRes
+            }
+            if (s != curText) { label.text = s; curText = s }
+            if (description != curDesc) { view.contentDescription = description; curDesc = description }
+            paint()
             view.visibility = View.VISIBLE
         }
 
-        fun hide() { view.visibility = View.GONE }
+        private fun paint() {
+            val c = if (view.hasFocus()) Color.BLACK else color
+            icon.setColorFilter(c, PorterDuff.Mode.SRC_IN) // SRC_IN respeita a transparência da cor
+            label.setTextColor(c)
+        }
+
+        fun hide() {
+            // Some com o foco junto: devolve aos favoritos em vez de deixá-lo num item invisível.
+            val had = view.hasFocus()
+            view.visibility = View.GONE
+            if (had) focus(null)
+        }
     }
 
     // ---------- dados ----------
@@ -237,12 +322,18 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
 
     fun render(focus: Pair<Section, String>?) {
         arranged = repo.state.arrange(repo.installed)
+        // Reaproveita os cartões cujo app não mudou (só reordena), em vez de recriar todos.
+        val old = HashMap(tiles)
+        val oldEntries = HashMap(tileEntries)
         tiles.clear()
+        tileEntries.clear()
+        reusable = old to oldEntries
         favRow.removeAllViews()
         grid.removeAllViews()
         for (e in arranged.favorites) addTile(Section.FAVORITES, e)
         for (e in arranged.apps) addTile(Section.APPS, e)
         addSettingsTile()
+        reusable = null
 
         val noFav = arranged.favorites.isEmpty()
         favScroll.visibility = if (noFav) View.GONE else View.VISIBLE
@@ -265,13 +356,17 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
     private fun addTile(section: Section, e: AppEntry) {
         val big = section == Section.FAVORITES
         val w = if (big) favW else gridW
-        val t = TileView(ctx, e.label, w, w * 9 / 16, dp)
-        t.contentDescription = ctx.getString(if (big) R.string.cd_favorite else R.string.cd_app, e.label)
-        t.tag = section to e.key
-        t.setOnClickListener { host.launch(e) }
-        t.setOnLongClickListener { host.options(section, e); true }
-        icons.bind(e.key, repo.infos[e.key], t)
-        tiles[id(section, e.key)] = t
+        val tid = id(section, e.key)
+        val prev = reusable?.let { (ts, es) -> if (es[tid] == e) ts[tid] else null }
+        val t = prev ?: TileView(ctx, e.label, w, w * 9 / 16, dp).also {
+            it.contentDescription = ctx.getString(if (big) R.string.cd_favorite else R.string.cd_app, e.label)
+            it.tag = section to e.key
+            it.setOnClickListener { host.launch(e) }
+            it.setOnLongClickListener { host.options(section, e); true }
+        }
+        if (prev == null || t.boundKey == null) icons.bind(e.key, repo.infos[e.key], t)
+        tiles[tid] = t
+        tileEntries[tid] = e
         if (big) {
             favRow.addView(t, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = gap })
         } else {
@@ -283,8 +378,13 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         val label = ctx.getString(R.string.settings)
         val t = TileView(ctx, label, gridW, gridW * 9 / 16, dp)
         t.contentDescription = label
+        // Banner próprio (vetor desenhado no tamanho do cartão): arte no cartão todo, nome embaixo no foco.
         @Suppress("DEPRECATION")
-        t.setIcon(ctx.resources.getDrawable(android.R.drawable.ic_menu_preferences), false)
+        val art = ctx.resources.getDrawable(R.drawable.ic_settings_banner)
+        val h = gridW * 9 / 16
+        val bmp = android.graphics.Bitmap.createBitmap(gridW, h, android.graphics.Bitmap.Config.ARGB_8888)
+        art.setBounds(0, 0, gridW, h); art.draw(android.graphics.Canvas(bmp))
+        t.setIcon(android.graphics.drawable.BitmapDrawable(ctx.resources, bmp), true)
         t.setOnClickListener { host.settings() }
         grid.addView(t, GridLayout.LayoutParams().apply { setMargins(0, 0, gap, gap) })
     }
@@ -347,11 +447,16 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
     private fun id(s: Section, key: String) = "${s.name}:$key"
 
     private companion object {
+        const val BG_W = 480
+        var bgCache: Bitmap? = null
         const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
         const val COLUMNS = 5
         const val PAD_DP = 56
         const val GAP_DP = 22
-        val MUTED = Color.argb(0x99, 0xFF, 0xFF, 0xFF) // igual à data (60%)
+        val CHIP_TEXT = Color.argb(0xD9, 0xFF, 0xFF, 0xFF)
+        val CHIP_BG = Color.argb(0x17, 0xFF, 0xFF, 0xFF)
+        val CHIP_EDGE = Color.argb(0x14, 0xFF, 0xFF, 0xFF)
         val WARN = Color.rgb(0xFF, 0xB7, 0x4D)
+        const val CHIP_GAP_DP = 14
     }
 }

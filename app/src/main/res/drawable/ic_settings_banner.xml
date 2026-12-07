@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Banner de Ajustes do TV Light (desenho próprio): engrenagem grande sobre fundo grafite, ocupando o cartão 16:9. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
+    <path android:pathData="M0,0 h320 v180 h-320 z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="320" android:endY="180"
+                android:startColor="#FF5A6472" android:endColor="#FF23272E" />
+        </aapt:attr>
+    </path>
+    <path android:fillType="evenOdd" android:pathData="M219.33,81.03 L231.71,83.53 L231.71,96.47 L219.33,98.97 L215.86,111.90 L225.34,120.25 L218.87,131.46 L206.89,127.43 L197.43,136.89 L201.46,148.87 L190.25,155.34 L181.90,145.86 L168.97,149.33 L166.47,161.71 L153.53,161.71 L151.03,149.33 L138.10,145.86 L129.75,155.34 L118.54,148.87 L122.57,136.89 L113.11,127.43 L101.13,131.46 L94.66,120.25 L104.14,111.90 L100.67,98.97 L88.29,96.47 L88.29,83.53 L100.67,81.03 L104.14,68.10 L94.66,59.75 L101.13,48.54 L113.11,52.57 L122.57,43.11 L118.54,31.13 L129.75,24.66 L138.10,34.14 L151.03,30.67 L153.53,18.29 L166.47,18.29 L168.97,30.67 L181.90,34.14 L190.25,24.66 L201.46,31.13 L197.43,43.11 L206.89,52.57 L218.87,48.54 L225.34,59.75 L215.86,68.10 Z M134,90 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="160" android:startY="18" android:endX="160" android:endY="162"
+                android:startColor="#FFF2F4F7" android:endColor="#FFAEB5BF" />
+        </aapt:attr>
+    </path>
+    <path android:strokeColor="#FFDDE1E6" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M176.00,90.00 L186.00,90.00 M168.00,103.86 L173.00,112.52 M152.00,103.86 L147.00,112.52 M144.00,90.00 L134.00,90.00 M152.00,76.14 L147.00,67.48 M168.00,76.14 L173.00,67.48" />
+    <path android:fillType="evenOdd" android:fillColor="#FFDDE1E6" android:pathData="M144,90 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 Z M153,90 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z" />
+</vector>

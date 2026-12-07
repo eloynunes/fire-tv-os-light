@@ -1,4 +1,7 @@
-# Known issues — TV Light 0.4.0
+# Known issues — TV Light 0.5.6
+
+- Live-TV button as sleep-timer key: Fire OS does not deliver remote keys to accessibility services, so TV Light reacts to the system's guide launch. For a clean pop-up over the video, the Amazon live-TV guide must be disabled over ADB (`pm disable-user --user 0 com.amazon.tv.livetv`; undo with `pm enable com.amazon.tv.livetv`). With the guide enabled, the guide opens first and TV Light has to close it, which can interrupt the video.
+- Sleep timer TV power-off depends on Alexa: the Voice Monkey trigger must start an Alexa routine whose action is a custom spoken command (for example "turn off the TV"). A routine using the TV device's "Power: Off" action reached the Fire but never sent the HDMI-CEC power-off on the tested unit. TV Light calls the trigger twice, 10 s apart, in case the Fire's device-control service misses the first one.
 
 - Amazon Home can flash before accessibility redirection; native Home replacement is not implemented.
 - Compatibility is tested only on the sheldon/AFTSS firmware listed in the README. Amazon firmware changes may alter accessibility events or Settings components.

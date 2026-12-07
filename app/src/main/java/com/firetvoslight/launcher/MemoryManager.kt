@@ -12,7 +12,14 @@ import com.firetvoslight.launcher.core.MemoryPolicy
  */
 class MemoryManager(private val ctx: Context) {
     private val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-    private var lastRun = 0L
+    @Volatile private var lastRun = 0L
+    private var thirdCache: Set<String>? = null
+    private var thirdAt = 0L
+
+    /** Mesma varredura, fora da thread principal (binder lento num aparelho fraco). */
+    fun sweepAsync(aggressive: Boolean, minIntervalMs: Long = 0L) {
+        EXEC.execute { sweep(aggressive, minIntervalMs) }
+    }
 
     /** Chame ao voltar ao launcher. [minIntervalMs] evita repetir em reentradas muito próximas. */
     fun sweep(aggressive: Boolean, minIntervalMs: Long = 0L): Int {
@@ -60,7 +67,15 @@ class MemoryManager(private val ctx: Context) {
         return out
     }
 
+    /** Lista guardada por 5 min: instalar/remover apps é raro. */
+    @Synchronized
     private fun thirdPartyPackages(): Set<String> {
+        val now = SystemClock.uptimeMillis()
+        thirdCache?.let { if (now - thirdAt < THIRD_TTL_MS) return it }
+        return scanThirdParty().also { thirdCache = it; thirdAt = now }
+    }
+
+    private fun scanThirdParty(): Set<String> {
         val out = HashSet<String>()
         try {
             val pm = ctx.packageManager
@@ -70,5 +85,10 @@ class MemoryManager(private val ctx: Context) {
         } catch (_: Throwable) {
         }
         return out
+    }
+
+    private companion object {
+        const val THIRD_TTL_MS = 5 * 60_000L
+        val EXEC: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
     }
 }
