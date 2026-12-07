@@ -3,7 +3,7 @@ package com.firetvoslight.launcher.core
 /** Regras do timer para desligar a TV. Puras, testadas na JVM. */
 object SleepTimer {
     /** Tempos oferecidos, em minutos (cada OK no item da home avança um). */
-    val OPTIONS = listOf(15, 30, 45, 60, 90, 120)
+    val OPTIONS = listOf(2, 15, 30, 45, 60, 90, 120) // TESTE: tirar o 2
     const val EXTEND_MIN = 30
     const val WARN_EARLY_MS = 5 * 60_000L
     const val WARN_LAST_MS = 60_000L

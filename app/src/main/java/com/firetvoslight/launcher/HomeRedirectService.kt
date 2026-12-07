@@ -19,6 +19,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.firetvoslight.launcher.core.AppEntry
@@ -44,7 +45,9 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
     private var launchingPkg: String? = null
     private var pendingAppIntent: Intent? = null
     private var timer: TimerOverlay? = null
-    private var lastLivePress = 0L
+    private var liveTries = 0
+    private var liveDoneAt = 0L
+    private var livePicker = false
     private val dropCurtain = Runnable {
         cancelAlarm(this, Intent(this, MainActivity::class.java), REQ_LAUNCHER)
         cancelPendingApp()
@@ -86,7 +89,11 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        if (event.packageName?.toString() == LIVE_TV && LauncherRepo.store.liveButtonTimer) { onLiveButton(); return }
+        if (event.packageName?.toString() == LIVE_TV && LauncherRepo.store.liveButtonTimer) {
+            // O guia segue mandando eventos enquanto está aberto: só um toque por vez, e não com a escolha na tela.
+            if (!livePicker && (timer?.cardShown != true) && SystemClock.uptimeMillis() - liveDoneAt > LIVE_COOLDOWN_MS) onLiveButton()
+            return
+        }
         if (event.packageName?.toString() in InstallConfirmPolicy.USB_DIALOG_PKGS) checkUsbDialog()
         if (Updater.armed(this)) {
             confirmTries = 0
@@ -128,12 +135,33 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
      * Quando ele aparece, voltamos para o que estava na tela e abrimos a escolha do timer por cima.
      */
     private fun onLiveButton() {
-        val now = SystemClock.uptimeMillis()
-        if (now - lastLivePress < 1500) return // o app avisa várias janelas por toque
-        lastLivePress = now
+        // Cobre a tela já (o guia avisa ~1 s antes de aparecer), espera ele assentar e fecha por trás.
         Log.i(TAG, "botão TV ao vivo: timer")
-        performGlobalAction(GLOBAL_ACTION_BACK)
-        main.postDelayed({ timer?.picker() }, 350)
+        livePicker = true
+        timer?.picker(cover = true)
+        liveTries = 0
+        main.removeCallbacks(liveEscape)
+        main.postDelayed(liveEscape, LIVE_SETTLE_MS)
+    }
+
+    /** Volta até o app de TV ao vivo sair da tela e então mostra a escolha do timer. */
+    private val liveEscape: Runnable = object : Runnable {
+        override fun run() {
+            // A janela ativa pode ser a nossa; procura o guia entre as janelas de app na tela.
+            val liveOnScreen = runCatching {
+                windows.any { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName?.toString() == LIVE_TV }
+            }.getOrDefault(false)
+            if (liveOnScreen && liveTries < LIVE_MAX_BACKS) {
+                liveTries++
+                performGlobalAction(GLOBAL_ACTION_BACK)
+                main.postDelayed(this, LIVE_RETRY_MS)
+                return
+            }
+            livePicker = false
+            liveDoneAt = SystemClock.uptimeMillis()
+            Log.i(TAG, "TV ao vivo: ${if (liveOnScreen) "não saiu" else "saiu"} após $liveTries voltar")
+            timer?.reveal()
+        }
     }
 
     // ---------- auto-confirmação das atualizações (só com marcador ativo; ver InstallConfirmPolicy) ----------
@@ -318,6 +346,10 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         private const val TAG = "TVLight"
         const val AMAZON_HOME = "com.amazon.tv.launcher"
         private const val LIVE_TV = "com.amazon.tv.livetv"
+        private const val LIVE_SETTLE_MS = 700L
+        private const val LIVE_RETRY_MS = 500L
+        private const val LIVE_MAX_BACKS = 4
+        private const val LIVE_COOLDOWN_MS = 2_500L
         private const val CURTAIN_MAX_MS = 10_000L
         private const val MAX_DEPTH = 12
         private const val REQ_LAUNCHER = 0

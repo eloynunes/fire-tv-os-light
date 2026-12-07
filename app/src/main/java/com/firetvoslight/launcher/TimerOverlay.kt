@@ -40,6 +40,9 @@ class TimerOverlay(private val svc: AccessibilityService) {
     }
     private var cardTitle: TextView? = null
 
+    /** Cartão (aviso final ou escolha do tempo) na tela. */
+    val cardShown get() = card != null
+
     /** Aviso rápido no canto (não interrompe o controle). */
     fun notice(text: String, ms: Long = NOTICE_MS) {
         remove(notice)
@@ -53,7 +56,7 @@ class TimerOverlay(private val svc: AccessibilityService) {
         val frame = FrameLayout(svc).apply {
             addView(v, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, px(40), px(32)) })
         }
-        add(frame, focusable = false)
+        add(frame, focusable = false, touchable = false)
         notice = frame
         main.removeCallbacks(dropNotice)
         main.postDelayed(dropNotice, ms)
@@ -70,16 +73,37 @@ class TimerOverlay(private val svc: AccessibilityService) {
         countdown.run()
     }
 
-    /** Escolha do tempo (botão de TV ao vivo do controle). */
-    fun picker() {
+    /**
+     * Escolha do tempo (botão de TV ao vivo do controle). Com [cover], o fundo começa opaco e sem pegar o
+     * controle: esconde o guia de TV ao vivo enquanto ele é fechado por trás; depois chamar [reveal].
+     */
+    fun picker(cover: Boolean = false) {
         val active = SleepTimerController.endAt(svc) != null
         val buttons = SleepTimer.OPTIONS.map { m ->
             svc.getString(R.string.timer_option, m) to { SleepTimerController.set(svc, m); hideCard(); notice(svc.getString(R.string.timer_set_notice, m)) }
         } + if (active) listOf(svc.getString(R.string.timer_off) to { SleepTimerController.cancel(svc); hideCard(); notice(svc.getString(R.string.timer_off_notice)) }) else emptyList()
         val sub = SleepTimerController.endAt(svc)?.let { svc.getString(R.string.timer_picker_active, SleepTimer.minutesLeft(it, System.currentTimeMillis())) }
             ?: svc.getString(R.string.timer_picker_sub)
-        showCard(text(svc.getString(R.string.timer_picker_title), 22f, true), text(sub, 15f, false), buttons)
+        showCard(text(svc.getString(R.string.timer_picker_title), 22f, true), text(sub, 15f, false), buttons, cover)
     }
+
+    /** Tira a cobertura: o fundo fica translúcido (o vídeo aparece atrás) e o cartão passa a receber o controle. */
+    fun reveal() {
+        val v = card ?: return
+        v.animate().cancel()
+        val bg = v.background as? android.graphics.drawable.ColorDrawable
+        android.animation.ValueAnimator.ofArgb(bg?.color ?: COVER, DIM).apply {
+            duration = 250
+            addUpdateListener { v.setBackgroundColor(it.animatedValue as Int) }
+            start()
+        }
+        val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
+        lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+        runCatching { wm.updateViewLayout(v, lp) }
+        focusFirst?.requestFocus()
+    }
+
+    private var focusFirst: View? = null
 
     fun hideCard() {
         main.removeCallbacks(countdown)
@@ -94,7 +118,7 @@ class TimerOverlay(private val svc: AccessibilityService) {
         hideCard()
     }
 
-    private fun showCard(title: TextView, sub: TextView, buttons: List<Pair<String, () -> Unit>>) {
+    private fun showCard(title: TextView, sub: TextView, buttons: List<Pair<String, () -> Unit>>, cover: Boolean = false) {
         hideCard()
         val row = LinearLayout(svc).apply { gravity = Gravity.CENTER; clipChildren = false; clipToPadding = false }
         buttons.forEachIndexed { i, (label, action) ->
@@ -123,9 +147,12 @@ class TimerOverlay(private val svc: AccessibilityService) {
             clipChildren = false
             addView(box, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(64) })
         }
-        add(frame, focusable = true)
+        // Coberto: opaco e sem foco, para o "voltar" ir ao guia que está sendo fechado por trás.
+        frame.setBackgroundColor(if (cover) COVER else DIM)
+        add(frame, focusable = !cover)
         card = frame
-        row.getChildAt(0)?.requestFocus()
+        focusFirst = row.getChildAt(0)
+        if (!cover) focusFirst?.requestFocus()
     }
 
     private fun pill(label: String, action: () -> Unit) = TextView(svc).apply {
@@ -153,9 +180,10 @@ class TimerOverlay(private val svc: AccessibilityService) {
         gravity = Gravity.CENTER_HORIZONTAL
     }
 
-    private fun add(v: View, focusable: Boolean) {
+    private fun add(v: View, focusable: Boolean, touchable: Boolean = true) {
         var flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-        if (!focusable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        if (!focusable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        if (!touchable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, flags, PixelFormat.TRANSLUCENT,
@@ -170,5 +198,7 @@ class TimerOverlay(private val svc: AccessibilityService) {
     private companion object {
         const val WRAP = FrameLayout.LayoutParams.WRAP_CONTENT
         const val NOTICE_MS = 6_000L
+        const val COVER = 0xFF0B0C10.toInt()
+        const val DIM = 0x99000000.toInt()
     }
 }

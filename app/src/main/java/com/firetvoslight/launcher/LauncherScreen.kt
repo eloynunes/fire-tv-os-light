@@ -103,8 +103,9 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         // status (clima, timer, bateria, rede) em pílulas de vidro no canto direito.
         val header = LinearLayout(ctx).apply { gravity = Gravity.TOP }
         val clockBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        clock = text("", 68f, Typeface.create("sans-serif-light", Typeface.NORMAL), 1f).apply {
-            letterSpacing = -0.02f
+        // Hora em negrito, como a tela de bloqueio do iPhone.
+        clock = text("", 80f, Typeface.create("sans-serif", Typeface.BOLD), 1f).apply {
+            letterSpacing = -0.03f
             includeFontPadding = false
         }
         date = text("", 19f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 0.66f)
@@ -112,7 +113,7 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         clockBox.addView(date, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (8 * dp).toInt() })
         header.addView(clockBox, LinearLayout.LayoutParams(0, WRAP, 1f))
         // Timer e rede podem ser selecionados (seta para cima a partir dos favoritos). Somem se não houver dado.
-        // Duas linhas alinhadas à direita: clima e timer em cima, bateria e rede embaixo.
+        // Duas linhas alinhadas à direita: clima e bateria em cima; embaixo os dois que se pode selecionar, rede e timer.
         val statusBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END; clipChildren = false; clipToPadding = false }
         val gapPx = (CHIP_GAP_DP * dp).toInt()
         fun line(top: Boolean) = LinearLayout(ctx).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL; clipChildren = false; clipToPadding = false }.also {
@@ -124,9 +125,9 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
             row.addView(it.view, LinearLayout.LayoutParams(WRAP, WRAP).apply { if (!first) marginStart = gapPx })
         }
         weatherItem = chip(upper, null, first = true)
-        timerItem = chip(upper, { SleepTimerController.cycle(ctx); showTimer() })
-        batteryItem = chip(lower, null, first = true)
-        netItem = chip(lower, { host.network() })
+        batteryItem = chip(upper, null)
+        netItem = chip(lower, { host.network() }, first = true)
+        timerItem = chip(lower, { SleepTimerController.cycle(ctx); showTimer() })
         header.addView(statusBox, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = (10 * dp).toInt() })
         col.addView(header)
 
@@ -217,7 +218,7 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
     /** Pílula de vidro com ícone e texto; âmbar quando pede atenção. Focada: branca com texto preto, um pouco maior. */
     private inner class StatusItem(private val onClick: (() -> Unit)?) {
         private val icon = ImageView(ctx)
-        private val label = text("", 14f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 1f)
+        private val label = text("", 17f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 1f)
         private var color = CHIP_TEXT
         private val bg = GradientDrawable().apply {
             cornerRadius = 100 * dp
@@ -227,10 +228,10 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         val view = LinearLayout(ctx).apply {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            val size = (17 * dp).toInt()
-            addView(icon, LinearLayout.LayoutParams(size, size).apply { marginEnd = (7 * dp).toInt() })
+            val size = (22 * dp).toInt()
+            addView(icon, LinearLayout.LayoutParams(size, size).apply { marginEnd = (8 * dp).toInt() })
             addView(label)
-            setPadding((14 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
+            setPadding((16 * dp).toInt(), (10 * dp).toInt(), (19 * dp).toInt(), (10 * dp).toInt())
             background = bg
             if (onClick != null) {
                 isFocusable = true
