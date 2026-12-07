@@ -1,9 +1,12 @@
 package com.firetvoslight.launcher
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -68,6 +71,8 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
     var arranged = Arranged(emptyList(), emptyList(), 0)
         private set
     private val tiles = HashMap<String, TileView>()
+    private val tileEntries = HashMap<String, AppEntry>()
+    private var reusable: Pair<HashMap<String, TileView>, HashMap<String, AppEntry>>? = null
     private var moving: Pair<Section, String>? = null
     val isMoving get() = moving != null
     val isEmpty get() = tiles.isEmpty()
@@ -80,12 +85,8 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
     private fun build(): View {
         val root = FrameLayout(ctx)
         // Fundo estilo Apple: brilho suave vindo do canto de cima à esquerda, escurecendo para baixo.
-        root.background = GradientDrawable().apply {
-            gradientType = GradientDrawable.RADIAL_GRADIENT
-            colors = intArrayOf(Color.rgb(0x2A, 0x31, 0x42), Color.rgb(0x12, 0x14, 0x1B), Color.rgb(0x08, 0x08, 0x0B))
-            setGradientCenter(0.15f, 0f)
-            gradientRadius = dm.widthPixels * 1.1f
-        }
+        // Gradiente desenhado uma vez num bitmap pequeno e esticado (sem shader radial ao vivo a cada quadro).
+        root.background = BitmapDrawable(ctx.resources, background(dm.widthPixels, dm.heightPixels))
         val scroll = ScrollView(ctx).apply {
             isFillViewport = true
             clipChildren = false
@@ -167,6 +168,21 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         return root
     }
 
+    private fun background(sw: Int, sh: Int): Bitmap = bgCache ?: run {
+        val w = BG_W
+        val h = (BG_W * sh.toFloat() / sw).toInt().coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val g = GradientDrawable().apply {
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            colors = intArrayOf(Color.rgb(0x2A, 0x31, 0x42), Color.rgb(0x12, 0x14, 0x1B), Color.rgb(0x08, 0x08, 0x0B))
+            setGradientCenter(0.15f, 0f)
+            gradientRadius = w * 1.1f
+            setBounds(0, 0, w, h)
+        }
+        g.draw(Canvas(bmp))
+        bmp.also { bgCache = it }
+    }
+
     private fun text(s: String, sp: Float, tf: Typeface, a: Float) = TextView(ctx).apply {
         text = s
         setTextColor(Color.WHITE)
@@ -220,6 +236,10 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         private val icon = ImageView(ctx)
         private val label = text("", 17f, Typeface.create("sans-serif-medium", Typeface.NORMAL), 1f)
         private var color = CHIP_TEXT
+        private val drawables = HashMap<Int, android.graphics.drawable.Drawable>()
+        private var curRes = 0
+        private var curText: String? = null
+        private var curDesc: String? = null
         private val bg = GradientDrawable().apply {
             cornerRadius = 100 * dp
             setColor(CHIP_BG)
@@ -245,12 +265,18 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
         }
 
         fun show(iconRes: Int, s: String, description: String, warn: Boolean) {
-            color = if (warn) WARN else CHIP_TEXT
-            @Suppress("DEPRECATION")
-            icon.setImageDrawable(ctx.resources.getDrawable(iconRes))
-            label.text = s
+            val c = if (warn) WARN else CHIP_TEXT
+            if (iconRes == curRes && s == curText && description == curDesc && c == color && view.visibility == View.VISIBLE) return
+            color = c
+            if (iconRes != curRes) {
+                // Vetor inflado uma vez por recurso; o timer atualiza todo minuto.
+                @Suppress("DEPRECATION")
+                icon.setImageDrawable(drawables.getOrPut(iconRes) { ctx.resources.getDrawable(iconRes) })
+                curRes = iconRes
+            }
+            if (s != curText) { label.text = s; curText = s }
+            if (description != curDesc) { view.contentDescription = description; curDesc = description }
             paint()
-            view.contentDescription = description
             view.visibility = View.VISIBLE
         }
 
@@ -296,12 +322,18 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
 
     fun render(focus: Pair<Section, String>?) {
         arranged = repo.state.arrange(repo.installed)
+        // Reaproveita os cartões cujo app não mudou (só reordena), em vez de recriar todos.
+        val old = HashMap(tiles)
+        val oldEntries = HashMap(tileEntries)
         tiles.clear()
+        tileEntries.clear()
+        reusable = old to oldEntries
         favRow.removeAllViews()
         grid.removeAllViews()
         for (e in arranged.favorites) addTile(Section.FAVORITES, e)
         for (e in arranged.apps) addTile(Section.APPS, e)
         addSettingsTile()
+        reusable = null
 
         val noFav = arranged.favorites.isEmpty()
         favScroll.visibility = if (noFav) View.GONE else View.VISIBLE
@@ -324,13 +356,17 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
     private fun addTile(section: Section, e: AppEntry) {
         val big = section == Section.FAVORITES
         val w = if (big) favW else gridW
-        val t = TileView(ctx, e.label, w, w * 9 / 16, dp)
-        t.contentDescription = ctx.getString(if (big) R.string.cd_favorite else R.string.cd_app, e.label)
-        t.tag = section to e.key
-        t.setOnClickListener { host.launch(e) }
-        t.setOnLongClickListener { host.options(section, e); true }
-        icons.bind(e.key, repo.infos[e.key], t)
-        tiles[id(section, e.key)] = t
+        val tid = id(section, e.key)
+        val prev = reusable?.let { (ts, es) -> if (es[tid] == e) ts[tid] else null }
+        val t = prev ?: TileView(ctx, e.label, w, w * 9 / 16, dp).also {
+            it.contentDescription = ctx.getString(if (big) R.string.cd_favorite else R.string.cd_app, e.label)
+            it.tag = section to e.key
+            it.setOnClickListener { host.launch(e) }
+            it.setOnLongClickListener { host.options(section, e); true }
+        }
+        if (prev == null || t.boundKey == null) icons.bind(e.key, repo.infos[e.key], t)
+        tiles[tid] = t
+        tileEntries[tid] = e
         if (big) {
             favRow.addView(t, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = gap })
         } else {
@@ -406,6 +442,8 @@ class LauncherScreen(private val ctx: Context, private val host: Host) : Launche
     private fun id(s: Section, key: String) = "${s.name}:$key"
 
     private companion object {
+        const val BG_W = 480
+        var bgCache: Bitmap? = null
         const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
         const val COLUMNS = 5
         const val PAD_DP = 56

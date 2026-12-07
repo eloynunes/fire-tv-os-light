@@ -18,7 +18,7 @@ class SystemLogWatcher(private val ctx: Context, private val onStart: (SystemSta
     @Volatile private var running = false
 
     val available: Boolean
-        get() = ctx.checkSelfPermission(android.Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED
+        get() = ctx.checkPermission(android.Manifest.permission.READ_LOGS, android.os.Process.myPid(), android.os.Process.myUid()) == PackageManager.PERMISSION_GRANTED
 
     fun start() {
         if (running || !available) return

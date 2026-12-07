@@ -1,14 +1,22 @@
 package com.firetvoslight.launcher
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -46,8 +54,7 @@ class TileView(
             cornerRadius = RADIUS * dp
             setColor(PALETTE[(label.hashCode() and 0x7fffffff) % PALETTE.size])
         }
-        card.outlineProvider = ViewOutlineProvider.BACKGROUND
-        card.clipToOutline = true
+        // Sem clipToOutline: o canto arredondado do banner vem do próprio desenho (RoundedBitmap).
         card.foreground = border
 
         card.addView(image, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -77,7 +84,9 @@ class TileView(
     }
 
     fun setIcon(d: Drawable, isBanner: Boolean) {
-        image.setImageDrawable(d)
+        // Banner: cantos arredondados no próprio bitmap (raio na escala do bitmap, que o ImageView reduz/amplia).
+        val bmp = (d as? BitmapDrawable)?.bitmap
+        image.setImageDrawable(if (isBanner && bmp != null) RoundedBitmap(bmp, RADIUS * dp * bmp.width / cardW) else d)
         val lp = image.layoutParams as FrameLayout.LayoutParams
         if (isBanner) {
             image.scaleType = ImageView.ScaleType.CENTER_CROP
@@ -111,7 +120,6 @@ class TileView(
         // withLayer: o zoom é feito sobre uma textura, sem redesenhar o cartão a cada quadro.
         animate().scaleX(s).scaleY(s).setDuration(ANIM_MS).withLayer().start()
         if (showCaption) caption.alpha = if (focused) 1f else 0f
-        translationZ = if (focused) 1f else 0f
         updateBorder(focused)
     }
 
@@ -121,6 +129,24 @@ class TileView(
             focused -> border.setStroke((3 * dp).toInt(), Color.WHITE)
             else -> border.setStroke(0, Color.TRANSPARENT)
         }
+    }
+
+    /** Bitmap com cantos arredondados via shader (sem recorte da view durante a animação). */
+    private class RoundedBitmap(private val bmp: Bitmap, private val radius: Float) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            shader = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        }
+        private val rect = RectF()
+        override fun getIntrinsicWidth() = bmp.width
+        override fun getIntrinsicHeight() = bmp.height
+        override fun draw(c: Canvas) {
+            rect.set(bounds)
+            c.drawRoundRect(rect, radius, radius, paint)
+        }
+        override fun setAlpha(a: Int) { paint.alpha = a }
+        override fun setColorFilter(f: ColorFilter?) { paint.colorFilter = f }
+        @Suppress("OVERRIDE_DEPRECATION")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
     private companion object {

@@ -62,16 +62,31 @@ class TimerOverlay(private val svc: AccessibilityService) {
         main.postDelayed(dropNotice, ms)
     }
 
-    /** Aviso de 1 minuto: "Mais 30 min" (foco) ou "Desligar agora". Voltar fecha o aviso e mantém o timer. */
+    /**
+     * Aviso de 1 minuto com um botão só: cada OK sobe o timer para o próximo tempo (15, 30 ... 120 min e,
+     * depois do último, desliga o timer). O cartão some sozinho pouco depois do último aperto.
+     */
     fun lastWarning() {
         val title = text("", 22f, true)
         cardTitle = title
+        var chosen: Int? = null
         showCard(title, text(svc.getString(R.string.timer_last_sub), 15f, false), listOf(
-            svc.getString(R.string.timer_extend) to { SleepTimerController.extend(svc); hideCard() },
-            svc.getString(R.string.timer_sleep_now) to { hideCard(); SleepTimerController.cancel(svc); HomeRedirectService.sleepNow() },
+            optionLabel(SleepTimer.next(null)) to {
+                chosen = SleepTimer.next(chosen)
+                main.removeCallbacks(countdown)
+                SleepTimerController.set(svc, chosen)
+                title.text = chosen?.let { svc.getString(R.string.timer_set_notice, it) } ?: svc.getString(R.string.timer_off_notice)
+                (focusFirst as? TextView)?.text = optionLabel(SleepTimer.next(chosen))
+                main.removeCallbacks(closeCard)
+                main.postDelayed(closeCard, CLOSE_AFTER_MS)
+            },
         ))
         countdown.run()
     }
+
+    private val closeCard = Runnable { hideCard() }
+
+    private fun optionLabel(m: Int?) = m?.let { svc.getString(R.string.timer_option, it) } ?: svc.getString(R.string.timer_off)
 
     /**
      * Escolha do tempo (botão de TV ao vivo do controle). Com [cover], o fundo começa opaco e sem pegar o
@@ -91,12 +106,7 @@ class TimerOverlay(private val svc: AccessibilityService) {
     fun reveal() {
         val v = card ?: return
         v.animate().cancel()
-        val bg = v.background as? android.graphics.drawable.ColorDrawable
-        android.animation.ValueAnimator.ofArgb(bg?.color ?: COVER, DIM).apply {
-            duration = 250
-            addUpdateListener { v.setBackgroundColor(it.animatedValue as Int) }
-            start()
-        }
+        // O fundo continua opaco: o que muda atrás (guia saindo, app voltando) nunca aparece.
         val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
         lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
         runCatching { wm.updateViewLayout(v, lp) }
@@ -107,6 +117,7 @@ class TimerOverlay(private val svc: AccessibilityService) {
 
     fun hideCard() {
         main.removeCallbacks(countdown)
+        main.removeCallbacks(closeCard)
         remove(card)
         card = null
         cardTitle = null
@@ -198,6 +209,7 @@ class TimerOverlay(private val svc: AccessibilityService) {
     private companion object {
         const val WRAP = FrameLayout.LayoutParams.WRAP_CONTENT
         const val NOTICE_MS = 6_000L
+        const val CLOSE_AFTER_MS = 4_000L
         const val COVER = 0xFF0B0C10.toInt()
         const val DIM = 0x99000000.toInt()
     }

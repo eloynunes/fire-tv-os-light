@@ -45,9 +45,6 @@ object SleepTimerController {
         start(ctx, System.currentTimeMillis() + minutes * 60_000L, minutes)
     }
 
-    /** "Mais 30 min" no aviso final. */
-    fun extend(ctx: Context) = start(ctx, System.currentTimeMillis() + SleepTimer.EXTEND_MIN * 60_000L, SleepTimer.EXTEND_MIN)
-
     fun cancel(ctx: Context) {
         sp(ctx).edit().clear().apply()
         alarms(ctx).cancel(pending(ctx))

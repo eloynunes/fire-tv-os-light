@@ -38,7 +38,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
     private val periodicSweep = object : Runnable {
         override fun run() {
             if (!resumed) return
-            if (repo.store.autoFree) memory.sweep(repo.store.aggressiveFree)
+            if (repo.store.autoFree) memory.sweepAsync(repo.store.aggressiveFree)
             main.postDelayed(this, SWEEP_INTERVAL_MS)
         }
     }
@@ -53,7 +53,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
     }
 
     private val initialSweep = Runnable {
-        if (resumed && repo.store.autoFree) memory.sweep(repo.store.aggressiveFree)
+        if (resumed && repo.store.autoFree) memory.sweepAsync(repo.store.aggressiveFree)
     }
 
     private val timeReceiver = object : BroadcastReceiver() {
@@ -69,6 +69,9 @@ class MainActivity : Activity(), LauncherScreen.Host {
         memory = MemoryManager(this)
         screen = LauncherScreen(this, this)
         setContentView(screen.root)
+        // O fundo da tela já é pintado pela raiz do launcher; sem isso o sistema pinta a janela por baixo (overdraw).
+        // O windowBackground do tema continua valendo para a janela de início.
+        window.setBackgroundDrawable(null)
         repo.addListener(screen)
         Updater.onLauncherStart(applicationContext)
         StatusMonitor.init(this)
@@ -93,11 +96,14 @@ class MainActivity : Activity(), LauncherScreen.Host {
             screen.rebindIcons()
         }
         if (screen.isEmpty && repo.installed.isNotEmpty()) render(repo.lastFocus)
-        repo.reload()
+        repo.reloadIfNeeded()
         screen.showStatus(StatusMonitor.state)
         StatusMonitor.resume(this)
         screen.showTimer()
-        maybeShowWhatsNew()
+        if (!whatsNewChecked) {
+            whatsNewChecked = true
+            maybeShowWhatsNew()
+        }
         resumed = true
         Updater.foreground = true
         Updater.lastKeyAt = SystemClock.elapsedRealtime() // chegar aqui conta como atividade
@@ -244,6 +250,8 @@ class MainActivity : Activity(), LauncherScreen.Host {
     }
 
     private companion object {
+        /** Uma vez por processo: evita binder + escrita de prefs a cada retorno à home. */
+        var whatsNewChecked = false
         const val TAG = "TVLight"
         const val SWEEP_INTERVAL_MS = 20_000L
         const val UPDATE_TICK_MS = 60_000L

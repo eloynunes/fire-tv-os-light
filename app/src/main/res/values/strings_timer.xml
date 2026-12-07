@@ -6,9 +6,7 @@
     <string name="cd_timer_on">A TV desliga em %1$d min. OK troca o tempo.</string>
     <string name="timer_warn_early">A TV desliga em 5 minutos</string>
     <string name="timer_last_title">A TV desliga em %1$d s</string>
-    <string name="timer_last_sub">Quer continuar assistindo?</string>
-    <string name="timer_extend">Mais 30 min</string>
-    <string name="timer_sleep_now">Desligar agora</string>
+    <string name="timer_last_sub">Aperte OK para mais tempo</string>
     <string name="timer_picker_title">Desligar a TV em</string>
     <string name="timer_picker_sub">Escolha o tempo</string>
     <string name="timer_picker_active">Timer ligado: faltam %1$d min</string>

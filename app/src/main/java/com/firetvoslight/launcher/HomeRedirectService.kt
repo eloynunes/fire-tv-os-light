@@ -28,6 +28,7 @@ import com.firetvoslight.launcher.core.InstallConfirmPolicy
 import com.firetvoslight.launcher.core.KeyAction
 import com.firetvoslight.launcher.core.KeyMap
 import com.firetvoslight.launcher.core.Section
+import com.firetvoslight.launcher.core.SystemStart
 
 /**
  * Faz o botão Home abrir o TV Light. O Fire OS não deixa desativar a Home da Amazon nem entrega o botão Home
@@ -47,6 +48,9 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
     private var timer: TimerOverlay? = null
     private var liveTries = 0
     private var liveDoneAt = 0L
+    private var liveStartedAt = 0L
+    private var liveSeen = false
+    private var logWatcher: SystemLogWatcher? = null
     private var livePicker = false
     private val dropCurtain = Runnable {
         cancelAlarm(this, Intent(this, MainActivity::class.java), REQ_LAUNCHER)
@@ -62,6 +66,8 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
     override fun onServiceConnected() {
         instance = this
         timer = TimerOverlay(this)
+        // Registro do sistema (com READ_LOGS): reage ao botão no instante do aperto, antes de a tela mudar.
+        logWatcher = SystemLogWatcher(this, ::onSystemStart).also { it.start() }
         LauncherRepo.init(this)
         LauncherRepo.store.homeLockDesired = true
         // A conexão do serviço não altera preferências de Home por root.
@@ -79,6 +85,8 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         hideCurtain()
         timer?.hideAll()
         timer = null
+        logWatcher?.stop()
+        logWatcher = null
         screen?.let { LauncherRepo.removeListener(it) }
         screen = null
         curtain = null
@@ -89,13 +97,15 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        if (event.packageName?.toString() == LIVE_TV && LauncherRepo.store.liveButtonTimer) {
-            // O guia segue mandando eventos enquanto está aberto: só um toque por vez, e não com a escolha na tela.
-            if (!livePicker && (timer?.cardShown != true) && SystemClock.uptimeMillis() - liveDoneAt > LIVE_COOLDOWN_MS) onLiveButton()
+        val pkg = event.packageName?.toString()
+        if (pkg == LIVE_TV && LauncherRepo.store.liveButtonTimer) {
+            // Sem o registro do sistema, este evento é o primeiro sinal do botão (chega ~2 s depois do aperto).
+            onLiveButton()
             return
         }
-        if (event.packageName?.toString() in InstallConfirmPolicy.USB_DIALOG_PKGS) checkUsbDialog()
-        if (Updater.armed(this)) {
+        if (pkg in InstallConfirmPolicy.USB_DIALOG_PKGS) checkUsbDialog()
+        // Leitura de preferências e varredura de janelas só quando a janela é de instalador ou do pedido de USB.
+        if ((pkg in installers || pkg in InstallConfirmPolicy.USB_DIALOG_PKGS) && Updater.armed(this)) {
             confirmTries = 0
             main.removeCallbacks(confirmTick)
             tryConfirm()
@@ -134,32 +144,58 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
      * O botão de TV ao vivo abre o app de TV ao vivo da Amazon (o Fire OS não entrega a tecla a apps).
      * Quando ele aparece, voltamos para o que estava na tela e abrimos a escolha do timer por cima.
      */
-    private fun onLiveButton() {
-        // Cobre a tela já (o guia avisa ~1 s antes de aparecer), espera ele assentar e fecha por trás.
-        Log.i(TAG, "botão TV ao vivo: timer")
-        livePicker = true
-        timer?.picker(cover = true)
-        liveTries = 0
-        main.removeCallbacks(liveEscape)
-        main.postDelayed(liveEscape, LIVE_SETTLE_MS)
+    /** Linha "START" do registro do sistema: botão de TV ao vivo ou Home, no instante do aperto. */
+    private fun onSystemStart(kind: SystemStart.Kind) {
+        when (kind) {
+            SystemStart.Kind.LIVE_TV -> if (LauncherRepo.store.liveButtonTimer) onLiveButton()
+            // Home: a cortina entra antes de a Home da Amazon aparecer (sem o "pisca" da Amazon).
+            SystemStart.Kind.HOME -> if (!bypass && launchingPkg == null) {
+                Log.i(TAG, "Home pelo registro do sistema")
+                showCurtain()
+                openViaAlarm(Intent(this, MainActivity::class.java), REQ_LAUNCHER)
+            }
+        }
     }
 
-    /** Volta até o app de TV ao vivo sair da tela e então mostra a escolha do timer. */
+    private fun onLiveButton() {
+        val now = SystemClock.uptimeMillis()
+        // O guia manda vários eventos enquanto abre; um aperto só, e nada com a escolha já na tela.
+        if (livePicker || timer?.cardShown == true || now - liveDoneAt < LIVE_COOLDOWN_MS) return
+        Log.i(TAG, "botão TV ao vivo: timer")
+        livePicker = true
+        liveStartedAt = now
+        liveSeen = false
+        liveTries = 0
+        // Cobre a tela já, opaca e sem pegar o controle; o guia abre e é fechado por trás dela.
+        timer?.picker(cover = true)
+        main.removeCallbacks(liveEscape)
+        main.postDelayed(liveEscape, LIVE_POLL_MS)
+    }
+
+    /**
+     * Acompanha o guia atrás da cobertura: enquanto ele estiver na tela, "voltar"; quando sair (ou se nunca
+     * aparecer), revela a escolha do timer por cima do que estava passando.
+     */
     private val liveEscape: Runnable = object : Runnable {
         override fun run() {
-            // A janela ativa pode ser a nossa; procura o guia entre as janelas de app na tela.
-            val liveOnScreen = runCatching {
+            // A janela ativa é a nossa cobertura; procura o guia entre as janelas de app.
+            val onScreen = runCatching {
                 windows.any { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName?.toString() == LIVE_TV }
             }.getOrDefault(false)
-            if (liveOnScreen && liveTries < LIVE_MAX_BACKS) {
-                liveTries++
-                performGlobalAction(GLOBAL_ACTION_BACK)
-                main.postDelayed(this, LIVE_RETRY_MS)
+            val elapsed = SystemClock.uptimeMillis() - liveStartedAt
+            if (onScreen) liveSeen = true
+            val waiting = when {
+                onScreen -> liveTries < LIVE_MAX_BACKS
+                else -> !liveSeen && elapsed < LIVE_MAX_WAIT_MS // ainda abrindo (o app demora até ~2 s)
+            }
+            if (waiting) {
+                if (onScreen) { liveTries++; performGlobalAction(GLOBAL_ACTION_BACK) }
+                main.postDelayed(this, if (onScreen) LIVE_RETRY_MS else LIVE_POLL_MS)
                 return
             }
             livePicker = false
             liveDoneAt = SystemClock.uptimeMillis()
-            Log.i(TAG, "TV ao vivo: ${if (liveOnScreen) "não saiu" else "saiu"} após $liveTries voltar")
+            Log.i(TAG, "TV ao vivo: ${if (onScreen) "não saiu" else "saiu"} após $liveTries voltar em $elapsed ms")
             timer?.reveal()
         }
     }
@@ -346,9 +382,10 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         private const val TAG = "TVLight"
         const val AMAZON_HOME = "com.amazon.tv.launcher"
         private const val LIVE_TV = "com.amazon.tv.livetv"
-        private const val LIVE_SETTLE_MS = 700L
-        private const val LIVE_RETRY_MS = 500L
-        private const val LIVE_MAX_BACKS = 4
+        private const val LIVE_POLL_MS = 150L
+        private const val LIVE_RETRY_MS = 450L
+        private const val LIVE_MAX_BACKS = 5
+        private const val LIVE_MAX_WAIT_MS = 4_000L
         private const val LIVE_COOLDOWN_MS = 2_500L
         private const val CURTAIN_MAX_MS = 10_000L
         private const val MAX_DEPTH = 12
