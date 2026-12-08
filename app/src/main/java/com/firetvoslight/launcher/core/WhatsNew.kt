@@ -8,4 +8,7 @@ object WhatsNew {
      */
     fun shouldShow(current: Int, lastSeen: Int?, wasUpdated: Boolean): Boolean =
         if (lastSeen == null) wasUpdated else current > lastSeen
+
+    /** O texto das novidades só vale para a versão em que foi escrito: texto velho nunca aparece como novo. */
+    fun textMatches(textFor: String, versionName: String?): Boolean = textFor.trim() == versionName?.trim()
 }

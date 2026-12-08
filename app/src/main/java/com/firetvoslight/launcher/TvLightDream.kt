@@ -19,6 +19,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Descanso de tela do TV Light: as fotos de fundo em tela cheia, trocando com esmaecimento e uma aproximação
@@ -33,6 +34,9 @@ class TvLightDream : DreamService() {
     private lateinit var date: TextView
     private lateinit var weather: TextView
     private var index = 0
+    /** Falso depois que o descanso acaba: tarefas que ainda estavam a caminho não mexem mais na tela. */
+    @Volatile private var alive = false
+    private var fade: android.animation.ObjectAnimator? = null
     private val clockFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val dateFmt = SimpleDateFormat("EEEE, d 'de' MMMM", Locale("pt", "BR"))
 
@@ -77,12 +81,14 @@ class TvLightDream : DreamService() {
 
     override fun onDreamingStarted() {
         super.onDreamingStarted()
+        alive = true
         index = Wallpapers.currentIndex()
         main.post(tick)
         showPhoto(index)
         io.execute {
             val now = try { WeatherFetcher.current(applicationContext) } catch (_: Exception) { null }
             main.post {
+                if (!alive) return@post
                 if (now == null) { weather.visibility = View.GONE; return@post }
                 weather.text = getString(R.string.st_weather, now.tempC)
                 val d = getDrawable(WeatherIcons.iconRes(now))
@@ -94,13 +100,20 @@ class TvLightDream : DreamService() {
     }
 
     override fun onDreamingStopped() {
+        alive = false
         main.removeCallbacksAndMessages(null)
         super.onDreamingStopped()
     }
 
     override fun onDetachedFromWindow() {
+        alive = false
         main.removeCallbacksAndMessages(null)
         io.shutdownNow()
+        fade?.cancel()
+        front.animate().cancel()
+        // Solta as fotos já (4 MB cada), sem esperar o coletor de lixo.
+        front.setImageDrawable(null)
+        back.setImageDrawable(null)
         super.onDetachedFromWindow()
     }
 
@@ -110,24 +123,35 @@ class TvLightDream : DreamService() {
     }
 
     private fun showPhoto(i: Int) {
-        if (Wallpapers.ALL.isEmpty()) return
+        if (Wallpapers.ALL.isEmpty() || !alive) return
         val dm = resources.displayMetrics
-        io.execute {
+        try { io.execute {
             val bmp: Bitmap? = Wallpapers.load(applicationContext, i, dm.widthPixels, dm.heightPixels)
             main.post {
+                if (!alive) return@post
                 if (bmp == null) { main.postDelayed(nextPhoto, PHOTO_MS); return@post }
                 // A foto atual passa para a camada de trás, parada; a nova entra na da frente e esmaece por cima.
+                // Cancela antes de passar a foto para trás: o fim do esmaecimento antigo limpa a camada de trás.
+                fade?.cancel()
                 front.animate().cancel()
                 back.setImageDrawable(front.drawable)
                 back.scaleX = front.scaleX; back.scaleY = front.scaleY; back.alpha = 1f
                 front.setImageBitmap(bmp)
                 front.scaleX = 1f; front.scaleY = 1f; front.alpha = 0f
                 // Dois animadores separados: esmaecer rápido e aproximar devagar (o animate() da View juntaria os dois).
-                android.animation.ObjectAnimator.ofFloat(front, View.ALPHA, 0f, 1f).setDuration(FADE_MS).start()
+                fade = android.animation.ObjectAnimator.ofFloat(front, View.ALPHA, 0f, 1f).setDuration(FADE_MS).apply {
+                    // Depois do esmaecimento a foto de trás some por inteiro: solta o bitmap dela.
+                    addListener(object : android.animation.AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(a: android.animation.Animator) { back.setImageDrawable(null) }
+                    })
+                    start()
+                }
                 front.animate().scaleX(ZOOM).scaleY(ZOOM).setDuration(PHOTO_MS + FADE_MS)
                     .setInterpolator(android.view.animation.LinearInterpolator()).start()
                 main.postDelayed(nextPhoto, PHOTO_MS)
             }
+        } } catch (_: RejectedExecutionException) {
+            // Descanso já encerrado.
         }
     }
 
