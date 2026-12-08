@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">Novidades da versão %1$s</string>
-    <!-- Trocar a cada versão (rascunho; o dono aprova antes de publicar). -->
-    <string name="whats_new_body">• Topo da home novo: hora grande e clima, timer, bateria e rede em pílulas.\n\n• Timer para desligar a TV: selecione \"Timer\" no topo ou aperte o botão de TV ao vivo do controle. Avisa 5 minutos e 1 minuto antes.\n\n• Selecione \"Cabo\" ou \"Wi‑Fi\" no topo para abrir o teste de velocidade.\n\n• Aviso na tela quando o cabo de rede cai e quando volta.</string>
+    <!-- Trocar a cada versão junto com whats_new_for (= versionName). Texto de outra versão não aparece, e o teste
+         WhatsNewTest reprova o build se a versão subir sem as novidades novas. -->
+    <string name="whats_new_for" translatable="false">0.6.1</string>
+    <string name="whats_new_body">• Descanso de tela novo: fotos de paisagens e animais, com a hora, a data e o clima. Entra depois de 10 minutos sem usar.\n\n• Ajustes: saiu a linha \"Integração privilegiada\", que não fazia nada.\n\n• O descanso de tela roda separado da home e não interfere mais nela.\n\n• Corrigida a arte de Ajustes, que às vezes aparecia cortada pela metade.</string>
     <string name="whats_new_ok">OK</string>
 </resources>

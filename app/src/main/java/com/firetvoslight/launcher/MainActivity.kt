@@ -167,7 +167,7 @@ class MainActivity : Activity(), LauncherScreen.Host {
         val seen = prefs.getInt("seen", 0).takeIf { it > 0 }
         val show = WhatsNew.shouldShow(current, seen, info.lastUpdateTime > info.firstInstallTime)
         prefs.edit().putInt("seen", current).apply()
-        if (!show) return
+        if (!show || !WhatsNew.textMatches(getString(R.string.whats_new_for), info.versionName)) return
         AlertDialog.Builder(this, DIALOG_THEME)
             .setTitle(getString(R.string.whats_new_title, info.versionName))
             .setMessage(R.string.whats_new_body)

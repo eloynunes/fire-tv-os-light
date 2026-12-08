@@ -266,22 +266,30 @@ class IconLoader(
  * enquanto couber, depois faz o último passo filtrado. Reduzir de uma vez (ex.: 1280 -> 300 px) pula pixels e
  * deixa linhas finas serrilhadas. Pode devolver o próprio [src] se ele já tiver o tamanho certo.
  */
+/**
+ * Uma redução por vez: no Fire TV Stick HD (Android 9), reduções simultâneas (home na thread principal e ícones nas
+ * threads de fundo) às vezes devolviam a imagem pela metade (arte de Ajustes cortada, 4 de 5 aberturas após instalar).
+ */
+private val scaleLock = Any()
+
 internal fun smoothScale(src: Bitmap, w: Int, h: Int, cfg: Bitmap.Config = Bitmap.Config.ARGB_8888): Bitmap {
-    val s = maxOf(w.toFloat() / src.width, h.toFloat() / src.height)
-    val needW = Math.ceil((src.width * s).toDouble()).toInt().coerceAtLeast(w)
-    val needH = Math.ceil((src.height * s).toDouble()).toInt().coerceAtLeast(h)
-    var cur = src
-    while (cur.width / 2 >= needW && cur.height / 2 >= needH) {
-        val next = Bitmap.createScaledBitmap(cur, cur.width / 2, cur.height / 2, true)
+    synchronized(scaleLock) {
+        val s = maxOf(w.toFloat() / src.width, h.toFloat() / src.height)
+        val needW = Math.ceil((src.width * s).toDouble()).toInt().coerceAtLeast(w)
+        val needH = Math.ceil((src.height * s).toDouble()).toInt().coerceAtLeast(h)
+        var cur = src
+        while (cur.width / 2 >= needW && cur.height / 2 >= needH) {
+            val next = Bitmap.createScaledBitmap(cur, cur.width / 2, cur.height / 2, true)
+            if (cur !== src) cur.recycle()
+            cur = next
+        }
+        if (cur.width == w && cur.height == h && cur.config == cfg) return cur
+        val out = Bitmap.createBitmap(w, h, cfg)
+        val k = maxOf(w.toFloat() / cur.width, h.toFloat() / cur.height)
+        val dw = cur.width * k; val dh = cur.height * k
+        val dst = android.graphics.RectF((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2)
+        Canvas(out).drawBitmap(cur, null, dst, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG))
         if (cur !== src) cur.recycle()
-        cur = next
+        return out
     }
-    if (cur.width == w && cur.height == h && cur.config == cfg) return cur
-    val out = Bitmap.createBitmap(w, h, cfg)
-    val k = maxOf(w.toFloat() / cur.width, h.toFloat() / cur.height)
-    val dw = cur.width * k; val dh = cur.height * k
-    val dst = android.graphics.RectF((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2)
-    Canvas(out).drawBitmap(cur, null, dst, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG))
-    if (cur !== src) cur.recycle()
-    return out
 }

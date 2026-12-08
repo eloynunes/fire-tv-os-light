@@ -25,7 +25,8 @@ object Wallpapers {
     /** Foto [index] no tamanho [w]x[h] (corte centralizado, redução em etapas). RGB_565: metade da memória. */
     fun load(ctx: Context, index: Int, w: Int, h: Int): Bitmap? = try {
         val src = BitmapFactory.decodeResource(ctx.resources, ALL[index], BitmapFactory.Options().apply {
-            inPreferredConfig = Bitmap.Config.ARGB_8888
+            // As fotos já são 1920x1080 e opacas: decodifica direto em RGB_565 (4 MB, sem a cópia ARGB de 8 MB).
+            inPreferredConfig = Bitmap.Config.RGB_565
             inScaled = false
         })
         val out = smoothScale(src, w, h, Bitmap.Config.RGB_565)
