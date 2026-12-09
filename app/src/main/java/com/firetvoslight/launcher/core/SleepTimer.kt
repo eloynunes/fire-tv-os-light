@@ -13,6 +13,24 @@ object SleepTimer {
         return if (current == null || i < 0) OPTIONS.first() else OPTIONS.getOrNull(i + 1)
     }
 
+    /**
+     * Momentos (ms desde o fim do timer) em que o app confere a TV e, se ela ainda estiver ligada, pede à
+     * Alexa para desligar. O Voice Monkey responde 200 mas a Alexa às vezes não repassa o pedido ao Fire
+     * (09/12: 1º pedido perdido, 2º desligou; de madrugada dois pedidos se perderam). Pedido com a TV já
+     * desligada faz a Alexa FALAR no quarto (09/12), por isso só repete enquanto a TV segue ligada.
+     */
+    val ALEXA_CALLS_MS = listOf(0L, 10_000L, 30_000L, 60_000L)
+
+    /** Espera antes do pedido marcado para [callAtMs], já passados [elapsedMs] (nunca negativa). */
+    fun waitBefore(callAtMs: Long, elapsedMs: Long): Long = (callAtMs - elapsedMs).coerceAtLeast(0L)
+
+    /**
+     * Pede à Alexa agora? [tvOn] = sinal HDMI da TV (null = o Fire não informou). O 1º pedido só não sai
+     * com a TV comprovadamente desligada; os seguintes só saem com a TV comprovadamente ligada.
+     */
+    fun shouldCallAlexa(callIndex: Int, tvOn: Boolean?): Boolean =
+        if (callIndex == 0) tvOn != false else tvOn == true
+
     enum class Stage { WARN_EARLY, WARN_LAST, OFF }
 
     /** O que fazer agora com o fim marcado para [endAtMs]; null = nada ainda. */

@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
@@ -24,8 +25,8 @@ object SleepTimerController {
     private const val KEY_HANDLED = "handled"
     private const val REQ = 41
     private const val ALEXA_SETTLE_MS = 6_000L
-    private const val SECOND_CALL_MS = 10_000L
-    private const val WAKE_MS = 150_000L
+    private const val WAKE_MS = 240_000L
+    private const val HDMI_PLUGGED = "android.intent.action.HDMI_PLUGGED"
 
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     fun addListener(l: () -> Unit) { listeners += l }
@@ -106,15 +107,21 @@ object SleepTimerController {
                 }
                 Thread {
                     TimerLog.add(app, "fim do timer (Fire ${if (awake) "acordado" else "dormindo"}): chamando a Alexa, configurado=${TvPowerOff.configured(app)}")
-                    var viaAlexa = TvPowerOff.trigger(app)
-                    TimerLog.add(app, "Alexa ${if (viaAlexa) "aceitou" else "falhou"}")
-                    // O serviço da Amazon que fala com a TV pode estar acordando no 1º pedido e perder o comando.
-                    // Repete uma vez: "desligar" de novo não liga nada. Não repete se marcaram outro timer.
-                    Thread.sleep(SECOND_CALL_MS)
-                    if (endAt(app) == null) {
-                        val again = TvPowerOff.trigger(app)
-                        TimerLog.add(app, "Alexa, 2º pedido ${if (again) "aceito" else "falhou"}")
-                        viaAlexa = viaAlexa || again
+                    // Confere a TV antes de cada pedido (ver SleepTimer.ALEXA_CALLS_MS): pedido com a TV já
+                    // desligada faz a Alexa falar. Para também se marcaram outro timer.
+                    val t0 = android.os.SystemClock.elapsedRealtime()
+                    var viaAlexa = false
+                    for ((i, at) in SleepTimer.ALEXA_CALLS_MS.withIndex()) {
+                        Thread.sleep(SleepTimer.waitBefore(at, android.os.SystemClock.elapsedRealtime() - t0))
+                        if (i > 0 && endAt(app) != null) break
+                        val tvOn = tvConnected(app)
+                        if (!SleepTimer.shouldCallAlexa(i, tvOn)) {
+                            TimerLog.add(app, "TV ${if (tvOn == false) "desligada" else "sem sinal HDMI"}: sem pedido ${i + 1}")
+                            break
+                        }
+                        val ok = TvPowerOff.trigger(app)
+                        TimerLog.add(app, "Alexa, pedido ${i + 1} ${if (ok) "aceito" else "falhou"}")
+                        viaAlexa = viaAlexa || ok
                     }
                     // O "desligar TV" da Alexa abre a home da Amazon ~1 s depois (e pode acordar o Fire). O Fire
                     // espera para o TV Light voltar à frente e então dorme; a TV já está apagada, ninguém vê a troca.
@@ -137,6 +144,15 @@ object SleepTimerController {
         schedule(ctx, end, stage)
         changed()
     }
+
+    /**
+     * TV ligada? Lê o último aviso HDMI_PLUGGED (fixo, sem receptor): a Sony de referência some do HDMI
+     * cerca de 1 s depois de desligar (09/12, 08:02:07). null = o Fire não informou.
+     */
+    private fun tvConnected(ctx: Context): Boolean? = runCatching {
+        ctx.applicationContext.registerReceiver(null, IntentFilter(HDMI_PLUGGED))
+            ?.takeIf { it.hasExtra("state") }?.getBooleanExtra("state", false)
+    }.getOrNull()
 
     private fun handled(ctx: Context): SleepTimer.Stage? =
         sp(ctx).getString(KEY_HANDLED, null)?.let { n -> SleepTimer.Stage.values().firstOrNull { it.name == n } }
