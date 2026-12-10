@@ -3,7 +3,9 @@
     <string name="whats_new_title">Novidades da versão %1$s</string>
     <!-- Trocar a cada versão junto com whats_new_for (= versionName). Texto de outra versão não aparece, e o teste
          WhatsNewTest reprova o build se a versão subir sem as novidades novas. -->
-    <string name="whats_new_for" translatable="false">0.6.2</string>
-    <string name="whats_new_body">• Timer: se a TV continuar ligada depois do pedido à Alexa, o pedido é repetido (aos 10, 30 e 60 segundos). Com a TV já desligada, nada é repetido.</string>
+    <string name="whats_new_for" translatable="false">0.6.3</string>
+    <string name="whats_new_body">• Botão do microfone liga a TV: com a TV desligada, apertar o microfone do controle pede à Alexa para ligá-la. Com a TV ligada, nada muda.
+
+• Timer: se a TV continuar ligada depois do pedido à Alexa, o pedido é repetido (aos 10, 30 e 60 segundos). Com a TV já desligada, nada é repetido.</string>
     <string name="whats_new_ok">OK</string>
 </resources>
