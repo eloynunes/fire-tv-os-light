@@ -19,6 +19,12 @@ object TvOffConfig {
         return if (token.isEmpty() || device.isEmpty()) null else Config(token, device)
     }
 
+    /** Lê só a linha `device=...` (arquivo do gatilho de LIGAR, que usa o mesmo token); null se faltar. */
+    fun parseDevice(lines: List<String>): String? = lines.firstNotNullOfOrNull { l ->
+        val i = l.indexOf('=')
+        if (i > 0 && l.substring(0, i).trim() == "device") l.substring(i + 1).trim().ifEmpty { null } else null
+    }
+
     fun triggerUrl(c: Config): String =
         "$TRIGGER_URL?token=${enc(c.token)}&device=${enc(c.device)}"
 

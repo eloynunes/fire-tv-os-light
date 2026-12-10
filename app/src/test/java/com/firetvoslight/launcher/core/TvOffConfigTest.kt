@@ -40,4 +40,10 @@ class TvOffConfigTest {
         assertFalse(TvOffConfig.shouldRetry(200))
         assertFalse(TvOffConfig.shouldRetry(401))
     }
+
+    @Test fun parseDeviceOnly() {
+        assertEquals("tv-ligar", TvOffConfig.parseDevice(listOf(" device = tv-ligar \r")))
+        assertEquals(null, TvOffConfig.parseDevice(listOf("token=x", "device=")))
+        assertEquals(null, TvOffConfig.parseDevice(emptyList()))
+    }
 }

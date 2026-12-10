@@ -19,6 +19,9 @@ object TvPowerOff {
     private const val TAG = "TVLight"
     private const val PREFS = "tv_off"
     private const val FILE = "tv-off.txt"
+    /** Gatilho de LIGAR (mesmo token): arquivo `tv-on.txt` com a linha `device=...`. */
+    private const val ON_FILE = "tv-on.txt"
+    private const val HDMI_PLUGGED = "android.intent.action.HDMI_PLUGGED"
     private const val TIMEOUT_MS = 8000
     private const val ATTEMPTS = 3
     private const val RETRY_DELAY_MS = 3000L
@@ -36,8 +39,34 @@ object TvPowerOff {
      */
     fun trigger(ctx: Context): Boolean {
         if (!configured(ctx)) return false
+        return fire(ctx, prefs(ctx).getString("device", "")!!)
+    }
+
+    /** Há gatilho de LIGAR guardado (e o token do desligar). */
+    fun onConfigured(ctx: Context): Boolean {
+        configured(ctx)
+        importOnFile(ctx)
         val p = prefs(ctx)
-        val url = TvOffConfig.triggerUrl(TvOffConfig.Config(p.getString("token", "")!!, p.getString("device", "")!!))
+        return !p.getString("token", null).isNullOrEmpty() && !p.getString("device_on", null).isNullOrEmpty()
+    }
+
+    /** Aciona o gatilho de LIGAR. BLOQUEANTE, como [trigger]. */
+    fun triggerOn(ctx: Context): Boolean {
+        if (!onConfigured(ctx)) return false
+        return fire(ctx, prefs(ctx).getString("device_on", "")!!)
+    }
+
+    /**
+     * TV ligada? Lê o último aviso HDMI_PLUGGED (fixo, sem receptor): a Sony de referência some do HDMI
+     * cerca de 1 s depois de desligar e volta ao ligar (09/12). null = o Fire não informou.
+     */
+    fun tvOn(ctx: Context): Boolean? = runCatching {
+        ctx.applicationContext.registerReceiver(null, android.content.IntentFilter(HDMI_PLUGGED))
+            ?.takeIf { it.hasExtra("state") }?.getBooleanExtra("state", false)
+    }.getOrNull()
+
+    private fun fire(ctx: Context, device: String): Boolean {
+        val url = TvOffConfig.triggerUrl(TvOffConfig.Config(prefs(ctx).getString("token", "")!!, device))
         for (attempt in 1..ATTEMPTS) {
             val code = request(ctx.applicationContext, url)
             if (code == 200) return true
@@ -58,13 +87,13 @@ object TvPowerOff {
             try {
                 c.connect()
             } catch (e: Exception) {
-                Log.i(TAG, "desligar TV: sem conexão (${e.javaClass.simpleName})")
+                Log.i(TAG, "Voice Monkey: sem conexão (${e.javaClass.simpleName})")
                 TimerLog.add(ctxApp, "Voice Monkey: sem conexão (${e.javaClass.simpleName})")
                 return TvOffConfig.CONNECT_FAILED
             }
-            c.responseCode.also { Log.i(TAG, "desligar TV: resposta $it"); TimerLog.add(ctxApp, "Voice Monkey: resposta $it") }
+            c.responseCode.also { Log.i(TAG, "Voice Monkey: resposta $it"); TimerLog.add(ctxApp, "Voice Monkey: resposta $it") }
         } catch (e: Exception) {
-            Log.i(TAG, "desligar TV: falhou (${e.javaClass.simpleName})")
+            Log.i(TAG, "Voice Monkey: falhou (${e.javaClass.simpleName})")
             TimerLog.add(ctxApp, "Voice Monkey: sem resposta (${e.javaClass.simpleName})")
             null
         } finally {
@@ -79,6 +108,20 @@ object TvPowerOff {
             TvOffConfig.parse(f.readLines())?.let {
                 prefs(ctx).edit().putString("token", it.token).putString("device", it.device).apply()
                 Log.i(TAG, "desligar TV: configuração recebida")
+            }
+        } catch (_: Exception) {
+        } finally {
+            f.delete()
+        }
+    }
+
+    private fun importOnFile(ctx: Context) {
+        val f = File(ctx.getExternalFilesDir(null) ?: return, ON_FILE)
+        if (!f.isFile) return
+        try {
+            TvOffConfig.parseDevice(f.readLines())?.let {
+                prefs(ctx).edit().putString("device_on", it).apply()
+                Log.i(TAG, "ligar TV: configuração recebida")
             }
         } catch (_: Exception) {
         } finally {

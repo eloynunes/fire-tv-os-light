@@ -28,8 +28,10 @@ import com.firetvoslight.launcher.core.InstallConfirmPolicy
 import com.firetvoslight.launcher.core.KeyAction
 import com.firetvoslight.launcher.core.KeyMap
 import com.firetvoslight.launcher.core.LiveEscape
+import com.firetvoslight.launcher.core.RemoteKey
 import com.firetvoslight.launcher.core.Section
 import com.firetvoslight.launcher.core.SystemStart
+import com.firetvoslight.launcher.core.TvWake
 
 /**
  * Faz o botão Home abrir o TV Light. O Fire OS não deixa desativar a Home da Amazon nem entrega o botão Home
@@ -47,6 +49,7 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
     private var launchingPkg: String? = null
     private var pendingAppIntent: Intent? = null
     private var timer: TimerOverlay? = null
+    @Volatile private var tvOnRequestAt = 0L
     private var liveTries = 0
     private var liveDoneAt = 0L
     private var liveStartedAt = 0L
@@ -76,7 +79,7 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
         instance = this
         timer = TimerOverlay(this)
         // Registro do sistema (com READ_LOGS): reage ao botão no instante do aperto, antes de a tela mudar.
-        logWatcher = SystemLogWatcher(this, ::onSystemStart).also { it.start() }
+        logWatcher = SystemLogWatcher(this, ::onSystemStart, ::onRemoteKey).also { it.start() }
         LauncherRepo.init(this)
         LauncherRepo.store.homeLockDesired = true
         // A conexão do serviço não altera preferências de Home por root.
@@ -170,6 +173,33 @@ class HomeRedirectService : AccessibilityService(), LauncherScreen.Host {
                 openViaAlarm(Intent(this, MainActivity::class.java), REQ_LAUNCHER)
             }
         }
+    }
+
+    /**
+     * Botão do microfone com a TV desligada: pede à Alexa para ligá-la (rotina do Voice Monkey). A tela da
+     * Alexa no Fire abre do mesmo jeito; o app não consegue impedir. Com a TV ligada, nada muda.
+     */
+    private fun onRemoteKey(name: String) {
+        if (name != RemoteKey.MIC) return
+        val app = applicationContext
+        Thread {
+            if (!TvPowerOff.onConfigured(app)) return@Thread
+            val now = SystemClock.elapsedRealtime()
+            val since = tvOnRequestAt.takeIf { it > 0 }?.let { now - it }
+            val tvOn = TvPowerOff.tvOn(app)
+            if (!TvWake.shouldTurnOn(tvOn, since)) {
+                if (tvOn == false) TimerLog.add(app, "microfone: pedido recente, aguardando")
+                return@Thread
+            }
+            tvOnRequestAt = now
+            TimerLog.add(app, "microfone com TV desligada: chamando a Alexa para ligar")
+            TimerLog.add(app, "Alexa (ligar) ${if (TvPowerOff.triggerOn(app)) "aceitou" else "falhou"}")
+            // A Alexa às vezes perde o pedido (09/12): se a TV não voltou ao HDMI, pede de novo uma vez.
+            Thread.sleep(TvWake.RETRY_MS)
+            if (TvPowerOff.tvOn(app) == false) {
+                TimerLog.add(app, "Alexa (ligar), 2º pedido ${if (TvPowerOff.triggerOn(app)) "aceito" else "falhou"}")
+            }
+        }.start()
     }
 
     private fun onLiveButton() {

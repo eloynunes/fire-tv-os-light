@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
@@ -26,7 +25,6 @@ object SleepTimerController {
     private const val REQ = 41
     private const val ALEXA_SETTLE_MS = 6_000L
     private const val WAKE_MS = 240_000L
-    private const val HDMI_PLUGGED = "android.intent.action.HDMI_PLUGGED"
 
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     fun addListener(l: () -> Unit) { listeners += l }
@@ -114,7 +112,7 @@ object SleepTimerController {
                     for ((i, at) in SleepTimer.ALEXA_CALLS_MS.withIndex()) {
                         Thread.sleep(SleepTimer.waitBefore(at, android.os.SystemClock.elapsedRealtime() - t0))
                         if (i > 0 && endAt(app) != null) break
-                        val tvOn = tvConnected(app)
+                        val tvOn = TvPowerOff.tvOn(app)
                         if (!SleepTimer.shouldCallAlexa(i, tvOn)) {
                             TimerLog.add(app, "TV ${if (tvOn == false) "desligada" else "sem sinal HDMI"}: sem pedido ${i + 1}")
                             break
@@ -144,15 +142,6 @@ object SleepTimerController {
         schedule(ctx, end, stage)
         changed()
     }
-
-    /**
-     * TV ligada? Lê o último aviso HDMI_PLUGGED (fixo, sem receptor): a Sony de referência some do HDMI
-     * cerca de 1 s depois de desligar (09/12, 08:02:07). null = o Fire não informou.
-     */
-    private fun tvConnected(ctx: Context): Boolean? = runCatching {
-        ctx.applicationContext.registerReceiver(null, IntentFilter(HDMI_PLUGGED))
-            ?.takeIf { it.hasExtra("state") }?.getBooleanExtra("state", false)
-    }.getOrNull()
 
     private fun handled(ctx: Context): SleepTimer.Stage? =
         sp(ctx).getString(KEY_HANDLED, null)?.let { n -> SleepTimer.Stage.values().firstOrNull { it.name == n } }
