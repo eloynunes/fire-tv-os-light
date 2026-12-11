@@ -22,3 +22,13 @@ __pycache__/
 *.pcap
 *.pcapng
 *.logcat
+
+# Fotos pessoais do descanso ficam só no aparelho (pasta files/fotos do app), nunca aqui.
+fotos/
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.heic
+*.HEIC
+*.heif

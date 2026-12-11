@@ -35,6 +35,7 @@ class TvLightDream : DreamService() {
     private lateinit var date: TextView
     private lateinit var weather: TextView
     private var index = 0
+    private var photos: List<Wallpapers.Photo> = emptyList()
     /** Falso depois que o descanso acaba: tarefas que ainda estavam a caminho não mexem mais na tela. */
     @Volatile private var alive = false
     private var fade: android.animation.ObjectAnimator? = null
@@ -83,7 +84,8 @@ class TvLightDream : DreamService() {
     override fun onDreamingStarted() {
         super.onDreamingStarted()
         alive = true
-        index = Wallpapers.currentIndex()
+        photos = Wallpapers.all(applicationContext)
+        index = Wallpapers.currentIndex(photos.size)
         main.post(tick)
         showPhoto(index)
         io.execute {
@@ -119,17 +121,18 @@ class TvLightDream : DreamService() {
     }
 
     private fun showNext() {
-        index = WallpaperRotation.next(index, Wallpapers.ALL.size)
+        index = WallpaperRotation.next(index, photos.size)
         showPhoto(index)
     }
 
     private fun showPhoto(i: Int) {
-        if (Wallpapers.ALL.isEmpty() || !alive) return
+        if (photos.isEmpty() || !alive) return
+        val photo = photos[i % photos.size]
         val dm = resources.displayMetrics
         try { io.execute {
             // Bitmap já do tamanho da tela aproximada: no fim da aproximação a foto fica 1:1, sem ampliar.
             val (bw, bh) = DreamPhoto.bitmapSize(dm.widthPixels, dm.heightPixels)
-            val bmp: Bitmap? = Wallpapers.load(applicationContext, i, bw, bh)
+            val bmp: Bitmap? = Wallpapers.load(applicationContext, photo, bw, bh)
             main.post {
                 if (!alive) return@post
                 if (bmp == null) { main.postDelayed(nextPhoto, PHOTO_MS); return@post }
