@@ -1,6 +1,6 @@
 # Fotos do descanso de tela
 
-As 10 fotos em `app/src/main/res/drawable-nodpi/wp_*.webp` vêm do Wikimedia Commons, todas em domínio público ou CC0 (sem exigência de atribuição). Foram recortadas no centro para 1920×1080 e convertidas para WebP (qualidade 80, sem metadados). Os créditos ficam aqui por cortesia.
+As 10 fotos em `app/src/main/res/drawable-nodpi/wp_*.webp` vêm do Wikimedia Commons, todas em domínio público ou CC0 (sem exigência de atribuição). Foram geradas a partir do original em resolução cheia: reduzidas e recortadas no centro para 2074×1166 (a tela 1080p mais a aproximação lenta de 8%) e convertidas para WebP (qualidade 90, sem metadados). Os créditos ficam aqui por cortesia.
 
 | Arquivo | Foto no Commons | Autor | Licença |
 |---|---|---|---|

@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.firetvoslight.launcher.core.DreamPhoto
 import com.firetvoslight.launcher.core.WallpaperRotation
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -111,7 +112,7 @@ class TvLightDream : DreamService() {
         io.shutdownNow()
         fade?.cancel()
         front.animate().cancel()
-        // Solta as fotos já (4 MB cada), sem esperar o coletor de lixo.
+        // Solta as fotos já (cerca de 10 MB cada), sem esperar o coletor de lixo.
         front.setImageDrawable(null)
         back.setImageDrawable(null)
         super.onDetachedFromWindow()
@@ -126,7 +127,9 @@ class TvLightDream : DreamService() {
         if (Wallpapers.ALL.isEmpty() || !alive) return
         val dm = resources.displayMetrics
         try { io.execute {
-            val bmp: Bitmap? = Wallpapers.load(applicationContext, i, dm.widthPixels, dm.heightPixels)
+            // Bitmap já do tamanho da tela aproximada: no fim da aproximação a foto fica 1:1, sem ampliar.
+            val (bw, bh) = DreamPhoto.bitmapSize(dm.widthPixels, dm.heightPixels)
+            val bmp: Bitmap? = Wallpapers.load(applicationContext, i, bw, bh)
             main.post {
                 if (!alive) return@post
                 if (bmp == null) { main.postDelayed(nextPhoto, PHOTO_MS); return@post }
@@ -146,7 +149,7 @@ class TvLightDream : DreamService() {
                     })
                     start()
                 }
-                front.animate().scaleX(ZOOM).scaleY(ZOOM).setDuration(PHOTO_MS + FADE_MS)
+                front.animate().scaleX(DreamPhoto.ZOOM).scaleY(DreamPhoto.ZOOM).setDuration(PHOTO_MS + FADE_MS)
                     .setInterpolator(android.view.animation.LinearInterpolator()).start()
                 main.postDelayed(nextPhoto, PHOTO_MS)
             }
@@ -168,6 +171,5 @@ class TvLightDream : DreamService() {
         const val WRAP = FrameLayout.LayoutParams.WRAP_CONTENT
         const val PHOTO_MS = 30_000L
         const val FADE_MS = 2_000L
-        const val ZOOM = 1.08f
     }
 }
