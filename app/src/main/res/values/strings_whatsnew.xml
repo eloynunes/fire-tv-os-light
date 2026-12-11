@@ -3,7 +3,9 @@
     <string name="whats_new_title">Novidades da versão %1$s</string>
     <!-- Trocar a cada versão junto com whats_new_for (= versionName). Texto de outra versão não aparece, e o teste
          WhatsNewTest reprova o build se a versão subir sem as novidades novas. -->
-    <string name="whats_new_for" translatable="false">0.6.5</string>
-    <string name="whats_new_body">• Suas fotos no descanso de tela: as fotos colocadas na pasta de fotos do TV Light no aparelho entram na sequência, depois das paisagens. Elas ficam só no Fire.</string>
+    <string name="whats_new_for" translatable="false">0.6.6</string>
+    <string name="whats_new_body">• Descanso de tela sem tremido: as fotos agora ficam paradas, no tamanho exato da tela, e só trocam com um esmaecimento. A aproximação lenta deixava os detalhes craquelados na TV.
+
+• Fotos em alta qualidade: todas guardadas quase sem perda, e a águia e a aurora boreal trocadas por fotos mais nítidas.</string>
     <string name="whats_new_ok">OK</string>
 </resources>

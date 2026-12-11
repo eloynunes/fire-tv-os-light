@@ -5,21 +5,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-class DreamPhotoTest {
-    @Test fun bitmapCoversZoomedScreen() {
-        assertEquals(2074 to 1166, DreamPhoto.bitmapSize(1920, 1080))
-        assertEquals(1382 to 778, DreamPhoto.bitmapSize(1280, 720))
-    }
-
-    /** Trava: nenhuma foto do descanso pode ser menor que a tela 1080p já aproximada (senão fica borrada). */
-    @Test fun wallpaperFilesAreBigEnough() {
+/**
+ * Trava: as fotos do pacote têm exatamente o tamanho da tela 1080p. Desenhadas 1:1, sem nenhuma reamostragem no
+ * aparelho; na TV, foto reamostrada (ou aproximada em movimento) aparecia "craquelada" mesmo com print nítido.
+ * E sem compressão com perda.
+ */
+class WallpaperFilesTest {
+    @Test fun wallpaperFilesAreExactly1080p() {
         val dir = listOf("src/main/res/drawable-nodpi", "app/src/main/res/drawable-nodpi").map(::File).first { it.isDirectory }
         val files = dir.listFiles { f -> f.name.startsWith("wp_") && f.name.endsWith(".webp") }!!.sortedBy { it.name }
         assertTrue(files.size >= 10)
-        val (minW, minH) = DreamPhoto.bitmapSize(1920, 1080)
         for (f in files) {
-            val (w, h) = webpSize(f.readBytes())
-            assertTrue("${f.name}: ${w}x$h", w >= minW && h >= minH)
+            val b = f.readBytes()
+            assertEquals(f.name, 1920 to 1080, webpSize(b))
+            // Quase sem perda (VP8L): o WebP com perda (VP8) deixava blocos em céus e fundos lisos na TV.
+            assertEquals(f.name, "VP8L", String(b, 12, 4, Charsets.US_ASCII))
         }
     }
 

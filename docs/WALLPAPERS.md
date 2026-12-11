@@ -1,14 +1,14 @@
 # Fotos do descanso de tela
 
-As 10 fotos em `app/src/main/res/drawable-nodpi/wp_*.webp` vêm do Wikimedia Commons, todas em domínio público ou CC0 (sem exigência de atribuição). Foram geradas a partir do original em resolução cheia: reduzidas e recortadas no centro para 2074×1166 (a tela 1080p mais a aproximação lenta de 8%) e convertidas para WebP (qualidade 90, sem metadados). Os créditos ficam aqui por cortesia.
+As 10 fotos em `app/src/main/res/drawable-nodpi/wp_*.webp` vêm do Wikimedia Commons, todas em domínio público ou CC0 (sem exigência de atribuição). Foram geradas a partir do original em resolução cheia: reduzidas e recortadas no centro para 1920×1080 (desenho 1:1 numa tela 1080p, sem reamostrar no aparelho) e convertidas para WebP quase sem perda (near-lossless 60, sem metadados): o WebP com perda deixava blocos em céus e fundos lisos. A águia e a aurora antigas foram trocadas em 0.6.6 porque os originais já vinham borrados e com ruído. Os créditos ficam aqui por cortesia.
 
 | Arquivo | Foto no Commons | Autor | Licença |
 |---|---|---|---|
 | wp_01_montanhas | [Mountainous landscape in Banff (Unsplash)](https://commons.wikimedia.org/wiki/File:Mountainous_landscape_in_Banff_(Unsplash).jpg) | Benjamin Goossen | CC0 |
 | wp_02_cachoeira | [Idyllic landscape with a waterfall (Unsplash)](https://commons.wikimedia.org/wiki/File:Idyllic_landscape_with_a_waterfall_(Unsplash).jpg) | Robert Lukeman | CC0 |
 | wp_03_leao | [Long-maned lion (Unsplash)](https://commons.wikimedia.org/wiki/File:Long-maned_lion_(Unsplash).jpg) | Amar Yashlaha | CC0 |
-| wp_04_aurora | [Aurora on a dark night in February](https://commons.wikimedia.org/wiki/File:Aurora_on_a_dark_night_in_February_(92a1c8be-b8db-4824-801e-3e9b9bc2231d).jpg) | NPS Photo / Tim Rains | Domínio público |
-| wp_05_aguia | [Golden eagle at Seedskadee National Wildlife Refuge](https://commons.wikimedia.org/wiki/File:Golden_eagle_at_Seedskadee_National_Wildlife_Refuge_(49614835098).jpg) | USFWS Mountain-Prairie | Domínio público |
+| wp_04_aurora | [Aurora borealis over Lapland (Unsplash)](https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Lapland_(Unsplash).jpg) | Vincent Guth | CC0 |
+| wp_05_aguia | [Bird of Prey (Unsplash)](https://commons.wikimedia.org/wiki/File:Bird_of_Prey_(Unsplash).jpg) | Noah Grezlak | CC0 |
 | wp_06_fiorde | [Road along the fjord (Unsplash)](https://commons.wikimedia.org/wiki/File:Road_along_the_fjord_(Unsplash).jpg) | Danny Froese | CC0 |
 | wp_07_lobo | [Wolf on snow (Unsplash)](https://commons.wikimedia.org/wiki/File:Wolf_on_snow_(Unsplash).jpg) | Levi Saunders | CC0 |
 | wp_08_costa | [Komos site baie Crète](https://commons.wikimedia.org/wiki/File:Komos_site_baie_Cr%C3%A8te.jpg) | Jebulon | CC0 |
