@@ -22,14 +22,17 @@ object Wallpapers {
 
     fun currentIndex(now: Long = System.currentTimeMillis()) = WallpaperRotation.index(now, ALL.size)
 
-    /** Foto [index] no tamanho [w]x[h] (corte centralizado, redução em etapas). RGB_565: metade da memória. */
+    /**
+     * Foto [index] no tamanho [w]x[h] (corte centralizado, redução em etapas). Cor cheia (ARGB_8888): o RGB_565
+     * deixava céus e sombras em degraus, com cara de imagem pixelada. Roda no processo próprio do descanso.
+     */
     fun load(ctx: Context, index: Int, w: Int, h: Int): Bitmap? = try {
         val src = BitmapFactory.decodeResource(ctx.resources, ALL[index], BitmapFactory.Options().apply {
-            // As fotos já são 1920x1080 e opacas: decodifica direto em RGB_565 (4 MB, sem a cópia ARGB de 8 MB).
-            inPreferredConfig = Bitmap.Config.RGB_565
+            // Os arquivos já vêm no tamanho do descanso em 1080p (DreamPhoto.bitmapSize): sem cópia redimensionada.
+            inPreferredConfig = Bitmap.Config.ARGB_8888
             inScaled = false
         })
-        val out = smoothScale(src, w, h, Bitmap.Config.RGB_565)
+        val out = smoothScale(src, w, h, Bitmap.Config.ARGB_8888)
         if (out !== src) src.recycle()
         out
     } catch (_: Throwable) {
