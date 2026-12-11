@@ -1,6 +1,6 @@
 # TV Light
 
-A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.6.4** (versionCode 24), with the companion **Rede por cabo 0.5.0** (versionCode 6).
+A lightweight Android TV launcher for Amazon Fire TV, built with Kotlin and native Android views. Current version: **0.6.5** (versionCode 25), with the companion **Rede por cabo 0.5.0** (versionCode 6).
 
 TV Light provides favorites, app ordering, hidden apps, remote-control navigation, an accessibility-based Home redirect and, beside the clock, the weather, a sleep timer, the remote's battery level and the current connection (cable, Wi-Fi signal or no internet). The sleep timer (15 to 120 minutes, set on the home screen or with the remote's live-TV button) warns 5 minutes and 1 minute before it puts the Fire TV to sleep; the TV set turns off too when HDMI-CEC allows it. Weather location comes from the public IP address (see SECURITY.md). TV Light includes a screensaver with landscape and wildlife photos (10 public-domain photos; credits in [docs/WALLPAPERS.md](docs/WALLPAPERS.md)), the clock, the date and the weather. It does not replace Fire OS or install root.
 
@@ -72,11 +72,17 @@ adb shell settings put system screen_off_timeout 600000
 
 The last line starts the screensaver after 10 minutes without use. To go back to Amazon's screensaver, run `adb shell settings delete secure screensaver_components`.
 
+Your own photos: copy them to the app's folder on the device and they join the screensaver after the built-in photos (next time it starts). They stay only on the device; never add them to this repository.
+
+```bash
+adb push my-photo.jpg /sdcard/Android/data/com.firetvoslight.launcher/files/fotos/
+```
+
 Updates preserve data when accepted by Android. Uninstalling does not undo external ADB settings, disabled packages or computer agents.
 
 ## Validation
 
-0.6.4 / Rede por cabo 0.5.0: 125 JVM tests (app) and 152 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the live-TV button (with the Amazon guide disabled) opened the sleep-timer pop-up over a playing video without pausing it, the sleep timer turned the TV off through the Alexa routine, and apps without a TV banner (and Settings) show large artwork across the whole tile. In 0.6.0 the screensaver started after the idle time, showed the photo, clock, date and weather, changed photo after 30 s and returned to TV Light on a key press. In 0.6.1 the screensaver runs in its own process, and the Settings tile art drew correctly in 5 of 5 fresh installs (it was cut in half in 4 of 5 before the fix). In 0.6.2 the sleep timer reads the TV's HDMI state before each Alexa call: with the TV on it made one call and the TV turned off with Alexa silent; with the TV already off it made no call. In 0.6.3, with the TV off, pressing the remote's microphone button made one call to the power-on routine and the Fire sent the HDMI-CEC power-on about 4 s after the press.
+0.6.5 / Rede por cabo 0.5.0: 127 JVM tests (app) and 152 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the live-TV button (with the Amazon guide disabled) opened the sleep-timer pop-up over a playing video without pausing it, the sleep timer turned the TV off through the Alexa routine, and apps without a TV banner (and Settings) show large artwork across the whole tile. In 0.6.0 the screensaver started after the idle time, showed the photo, clock, date and weather, changed photo after 30 s and returned to TV Light on a key press. In 0.6.1 the screensaver runs in its own process, and the Settings tile art drew correctly in 5 of 5 fresh installs (it was cut in half in 4 of 5 before the fix). In 0.6.2 the sleep timer reads the TV's HDMI state before each Alexa call: with the TV on it made one call and the TV turned off with Alexa silent; with the TV already off it made no call. In 0.6.3, with the TV off, pressing the remote's microphone button made one call to the power-on routine and the Fire sent the HDMI-CEC power-on about 4 s after the press.
 
 Earlier: 0.4.0 / Rede por cabo 0.4.0: 68 JVM tests (app) and 148 JVM tests (ethernet) pass; release lint has zero errors. On the reference device the home showed the remote's battery and the cable connection, and the speed test over the cable measured 122 Mbps down, 104 Mbps up and 75 ms latency. The Wi-Fi, no-internet and low-battery displays are covered by JVM tests only.
 

@@ -27,6 +27,11 @@ import sys
 
 ALLOW_MARK = "privacy-check: allow"
 FORBIDDEN_FILES = re.compile(r"(\.jks|\.keystore|\.p12|\.pfx|\.pem|\.key|adbkey(\.pub)?|lineage[^/]*\.bin|\.logcat|\.pcapng?|\.ab|bugreport[^/]*\.zip)$", re.I)
+# Imagem só entra como recurso do app (fotos livres com crédito em docs/WALLPAPERS.md, ícones). Foto pessoal
+# do descanso fica só no aparelho; fotos de celular (JPEG/HEIC) nunca entram, em pasta nenhuma.
+PHOTO_FILES = re.compile(r"\.(jpe?g|heic|heif)$", re.I)
+IMAGE_FILES = re.compile(r"\.(png|webp|gif|bmp)$", re.I)
+IMAGE_DIRS = ("app/src/main/res/", "ethernet/src/main/res/")
 SELF = "scripts/privacy-check.py"
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
@@ -143,6 +148,9 @@ def check_paths(paths, reader):
             continue
         if FORBIDDEN_FILES.search(p):
             bad.append(f"{p}: tipo de arquivo que não pode ir para o repositório")
+            continue
+        if PHOTO_FILES.search(p) or (IMAGE_FILES.search(p) and not p.startswith(IMAGE_DIRS)):
+            bad.append(f"{p}: foto fora dos recursos do app (foto pessoal fica só no aparelho)")
             continue
         text = decode(reader(p))
         if text is not None:

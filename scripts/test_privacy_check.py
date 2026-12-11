@@ -31,6 +31,14 @@ class Blocks(unittest.TestCase):
         self.assertTrue(pc.author_ok("contributors@tv-light.invalid"))
 
 
+class Photos(unittest.TestCase):
+    def test_personal_photos_blocked(self):
+        read = lambda p: b""
+        for p in ["fotos/viagem.jpg", "app/src/main/res/drawable-nodpi/eu.JPEG", "docs/selfie.heic", "docs/praia.png", "x.webp"]:
+            self.assertTrue(pc.check_paths([p], read), p)
+        self.assertEqual(pc.check_paths(["app/src/main/res/drawable-nodpi/wp_01_montanhas.webp", "app/src/main/res/mipmap-xhdpi/ic.png"], read), [])
+
+
 class BrokenDenylist(unittest.TestCase):
     def test_control_char_entry_fails_loudly(self):
         import subprocess, sys
