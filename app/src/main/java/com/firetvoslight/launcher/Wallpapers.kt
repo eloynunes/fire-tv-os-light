@@ -51,7 +51,7 @@ object Wallpapers {
     fun load(ctx: Context, photo: Photo, w: Int, h: Int): Bitmap? = try {
         val src = if (photo.file == null) {
             BitmapFactory.decodeResource(ctx.resources, photo.res, BitmapFactory.Options().apply {
-                // Os arquivos já vêm no tamanho do descanso em 1080p (DreamPhoto.bitmapSize): sem cópia redimensionada.
+                // Os arquivos já são 1920x1080: numa tela 1080p sai sem cópia redimensionada (desenho 1:1).
                 inPreferredConfig = Bitmap.Config.ARGB_8888
                 inScaled = false
             })

@@ -14,7 +14,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.firetvoslight.launcher.core.DreamPhoto
 import com.firetvoslight.launcher.core.WallpaperRotation
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -23,8 +22,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
 /**
- * Descanso de tela do TV Light: as fotos de fundo em tela cheia, trocando com esmaecimento e uma aproximação
- * lenta, e a hora, a data e o tempo no canto de baixo. Qualquer botão do controle encerra.
+ * Descanso de tela do TV Light: as fotos de fundo em tela cheia, paradas e trocando com esmaecimento (sem
+ * aproximação: em movimento a foto era reamostrada a cada quadro e ficava craquelada na TV), e a hora, a data e o tempo no canto de baixo. Qualquer botão do controle encerra.
  */
 class TvLightDream : DreamService() {
     private val main = Handler(Looper.getMainLooper())
@@ -113,7 +112,6 @@ class TvLightDream : DreamService() {
         main.removeCallbacksAndMessages(null)
         io.shutdownNow()
         fade?.cancel()
-        front.animate().cancel()
         // Solta as fotos já (cerca de 10 MB cada), sem esperar o coletor de lixo.
         front.setImageDrawable(null)
         back.setImageDrawable(null)
@@ -130,21 +128,18 @@ class TvLightDream : DreamService() {
         val photo = photos[i % photos.size]
         val dm = resources.displayMetrics
         try { io.execute {
-            // Bitmap já do tamanho da tela aproximada: no fim da aproximação a foto fica 1:1, sem ampliar.
-            val (bw, bh) = DreamPhoto.bitmapSize(dm.widthPixels, dm.heightPixels)
-            val bmp: Bitmap? = Wallpapers.load(applicationContext, photo, bw, bh)
+            // Bitmap do tamanho exato da tela e parado: desenhado 1:1, sem reamostrar a cada quadro.
+            val bmp: Bitmap? = Wallpapers.load(applicationContext, photo, dm.widthPixels, dm.heightPixels)
             main.post {
                 if (!alive) return@post
                 if (bmp == null) { main.postDelayed(nextPhoto, PHOTO_MS); return@post }
                 // A foto atual passa para a camada de trás, parada; a nova entra na da frente e esmaece por cima.
                 // Cancela antes de passar a foto para trás: o fim do esmaecimento antigo limpa a camada de trás.
                 fade?.cancel()
-                front.animate().cancel()
                 back.setImageDrawable(front.drawable)
-                back.scaleX = front.scaleX; back.scaleY = front.scaleY; back.alpha = 1f
+                back.alpha = 1f
                 front.setImageBitmap(bmp)
-                front.scaleX = 1f; front.scaleY = 1f; front.alpha = 0f
-                // Dois animadores separados: esmaecer rápido e aproximar devagar (o animate() da View juntaria os dois).
+                front.alpha = 0f
                 fade = android.animation.ObjectAnimator.ofFloat(front, View.ALPHA, 0f, 1f).setDuration(FADE_MS).apply {
                     // Depois do esmaecimento a foto de trás some por inteiro: solta o bitmap dela.
                     addListener(object : android.animation.AnimatorListenerAdapter() {
@@ -152,8 +147,6 @@ class TvLightDream : DreamService() {
                     })
                     start()
                 }
-                front.animate().scaleX(DreamPhoto.ZOOM).scaleY(DreamPhoto.ZOOM).setDuration(PHOTO_MS + FADE_MS)
-                    .setInterpolator(android.view.animation.LinearInterpolator()).start()
                 main.postDelayed(nextPhoto, PHOTO_MS)
             }
         } } catch (_: RejectedExecutionException) {
